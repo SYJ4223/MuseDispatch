@@ -1,3 +1,3 @@
-b07de18e15d5a977f46cf67255cb79a1af3b5052c58423520e2b1db26a6b29fc  muse-dispatch-skill-6.1.0.zip
-1a6cacce13615e9cad0e2658d1d1974283428f54b5dc7caea3d914e6ca985225  MuseDispatch-6.1.0-Setup.exe
-c80305dedd796781b9ffea750a387d9d75a2a40a65fd7a7b9cc7d114766d4d1f  MuseDispatch-6.1.0-source.zip
+59e728f1685456f8ee5e0a9fdb3e0c72b6e36ed8ec2905c31676212594cf8fcc  muse-dispatch-skill-6.2.0.zip
+08009bece692de671cf42c05993b9d7beda2f49f8c5b40f404d4380c966e9fa9  MuseDispatch-6.2.0-Setup.exe
+7b7bd193d3c7f8934a3c33925ab09903adfd01f9d910b9f400dc946c49481490  MuseDispatch-6.2.0-source.zip
