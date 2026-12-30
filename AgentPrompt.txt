@@ -1,0 +1,9 @@
+请在这台 Windows 电脑上实际部署 MuseDispatch，并交给 Muse 创建我自己的空间。
+
+项目发布页 https://github.com/SYJ4223/MuseDispatch/releases/latest
+
+1. 下载官方 EXE 和 SHA-256 校验文件，校验后安装到新目录。如发现旧版，保留其配置、任务、端口和数据，迁移前先和我确认。
+2. 检查 Codex CLI 和 DeepSeek Harness。优先使用已经安装并登录的执行器，只有一个可用就配单执行器。需要登录或填凭证时，请打开相应界面，由我输入。
+3. 在 Windows 上安装并登录 Tailscale，使用连接助手配置私网。下载地址 https://tailscale.com/download/windows 。复用本实例的匹配路由，不开启 Funnel。
+4. 实测 MCP 初始化、工具列表、health、capabilities 和 recent，报告真实结果。调用模型可能产生费用，真实派单测试需我确认。
+5. 给我实际生成的 HTTPS /mcp 地址、监控入口、token.txt 的位置，以及一份已经填好地址和执行器的 Muse 提示词。参考仓库首页的第二段。凭证只由我填入 Muse 的安全框。最后引导我在 Muse 创建或选用自己的空间，验证连接并从 Muse 取得真实空间链接。

@@ -14,7 +14,7 @@ class Setup : Form {
     string dir;
     bool busy;
     Setup(){
-        Text="MuseDispatch 5.0 安装助手"; Font=new Font("Microsoft YaHei UI",10);
+        Text="MuseDispatch 5.1 安装助手"; Font=new Font("Microsoft YaHei UI",10);
         ClientSize=new Size(572,258);FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
         Controls.AddRange(new Control[]{new Label{Text="MuseDispatch    /    安装到新目录",Left=24,Top=22,Width=535,Height=48,Font=new Font(Font.FontFamily,16,FontStyle.Bold),ForeColor=Color.FromArgb(22,52,71)},info,folder,run});
         run.Click+=async(s,e)=>{
@@ -24,7 +24,7 @@ class Setup : Form {
                 if(dir.StartsWith(@"\\")||dir.Length>150||dir.IndexOfAny("%!&^".ToCharArray())>=0)throw new Exception("请选择较短的本地路径，避免 % ! & ^ 字符。");
                 info.Text="正在解压、检查 Python 并安装依赖，可能需要几分钟…";
                 await Task.Run(()=>Install(false));
-                Process.Start(new ProcessStartInfo(Path.Combine(dir,@"venv\Scripts\pythonw.exe"),"-E -s -B -X utf8 wizard.py"){WorkingDirectory=dir,UseShellExecute=false});
+                Process.Start(new ProcessStartInfo(Path.Combine(dir,@"venv\Scripts\pythonw.exe"),"-E -s -B -X utf8 first_run.py"){WorkingDirectory=dir,UseShellExecute=false});
                 busy=false;Close();
             } catch(Exception exc){info.Text=exc.Message;folder.Enabled=run.Enabled=true;busy=false;}
         };

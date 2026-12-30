@@ -5,7 +5,7 @@ description: 通过 MuseDispatch 为用户自行创建的 Muse 空间或本机�
 
 # MuseDispatch 任务调度
 
-5.0 先查 health.enabled 与 capabilities，仅向已启用、已找到的执行器派单。单执行器只用 submit，不发起 collaborate。真实模型测试会消耗额度，仅在用户要求时执行。
+5.1 先查 health.enabled 与 capabilities，仅向已启用、已找到的执行器派单。单执行器只用 submit，不发起 collaborate。真实模型测试会消耗额度，仅在用户要求时执行。
 
 使用用户自己创建或选定的 Muse 空间，沿用用户设置的空间名和助手名。不要假定存在固定的空间或角色。没有使用 Muse 时，直接通过本机调度器工作。
 

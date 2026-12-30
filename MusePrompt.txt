@@ -1,0 +1,14 @@
+请为我创建自己的 Muse 空间，并连接本机 MuseDispatch。已有空间时让我指定沿用，没有时先问空间名称。
+
+MCP 地址：{mcp}
+协议：Streamable HTTP
+鉴权：HTTP Bearer
+本机配置的执行器：{agents}
+
+如果 Muse 尚未接入同一 Tailscale 私网，请引导我在 Muse 设置的连接器中接入。参考 https://tailscale.com/blog/meta-muse-ai-agent-tailscale 。优先复用匹配的连接器。需要令牌时请显示安全凭证框，由我填写本机 token.txt。不要在聊天、任务页或日志中保存令牌。
+
+从 Muse 端实测初始化、工具列表、health、capabilities 和 recent，根据 health.enabled 及 capabilities 判断可用执行器。单执行器不使用 collaborate。首次只读自检，不派单。
+
+在我的空间创建「任务台」，展示真实执行器、任务编号、状态和最后同步时间。空间支持时加手动刷新与详情。数据为空就显示空列表。无法直接调用连接器时，说明哪些查询可以通过 Muse 对话完成。
+
+完成后，返回实际创建或更新的可打开 Muse 空间链接、连接验收结果和未完成事项。若空间无法创建或拿不到链接，报告实际原因和可用入口，不编造网址，也不要把 MCP 地址当作空间链接。

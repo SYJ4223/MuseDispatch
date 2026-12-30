@@ -77,7 +77,7 @@ def probe(url):
     except urllib.error.HTTPError as err:
         if err.code!=401:raise
     else:raise Problem('未授权请求未被拒绝，请检查服务地址和鉴权。')
-    call('initialize',{'protocolVersion':'2025-06-18','capabilities':{},'clientInfo':{'name':'setup','version':'5.0'}},url)
+    call('initialize',{'protocolVersion':'2025-06-18','capabilities':{},'clientInfo':{'name':'setup','version':'5.1'}},url)
     tools={t['name'] for t in call('tools/list',{},url)['tools']}
     if len(tools)!=23 or not {'submit','health','recent','capabilities','collaborate'}<=tools:raise Problem('工具清单不匹配，请检查服务版本。')
     def invoke(name):
@@ -85,20 +85,18 @@ def probe(url):
         if r.get('isError'):raise Problem(name+' 调用失败。')
         return unpack(r)
     health=invoke('health')
-    if health['version']!='5.0.0' or not all(health['workers'].get(k) for k in ['codex','deepseek']):raise Problem('版本或工作线程异常，请检查 server.err。')
+    if health['version']!='5.1.0' or not all(health['workers'].get(k) for k in ['codex','deepseek']):raise Problem('版本或工作线程异常，请检查 server.err。')
     invoke('recent')
     return invoke('capabilities')
 
 def prompt(host):
-    return ('本机仅允许派给 '+', '.join(prefs.load()['agents'])+'。单执行器时禁止调用 collaborate。'+f'请添加 MuseDispatch 自定义 MCP 连接器，使用 Streamable HTTP，地址 https://{host}/mcp ，'
-            '鉴权选 HTTP Bearer，请提供安全密钥框，不要在聊天中索取令牌。'
-            '先初始化并列出工具，再调用 health、capabilities 和 recent。报告实际版本、工具数、执行器命令是否可见和最近任务数。'
-            '预期为 5.0.0 和 23 个工具，不要模拟结果。失败时说明出错步骤并停止。'
-            '连接成功后，在我指定的 Muse 空间中添加任务页；没有空间时先问我名称。'
-            '列出真实任务编号、执行器和状态，支持手动刷新。若空间无法调用连接器，请明确说明。'
-            '不要保存密钥到页面，未经我明确要求不要派单。')
+    if not re.fullmatch(r'[a-z0-9-]+[.][a-z0-9-]+[.]ts[.]net',host):
+        raise Problem('无效的 Tailscale 域名。')
+    template=Path(__file__).with_name('MusePrompt.txt').read_text('utf8')
+    return template.format(mcp=f'https://{host}/mcp',agents=', '.join(prefs.load()['agents']))
 
-def connect(port,host,report):
+
+def connect(port,host,report,*,allow_create=True):
     if local_port()!=port:raise Problem('端口已变化，请重试。')
     running=owns_port(port)
     if host:
@@ -106,7 +104,7 @@ def connect(port,host,report):
         if not read('host.txt') and running:raise Problem('当前为本机模式。请先在空闲时停止本目录的 server.py，再重新连接。')
         target=f'http://127.0.0.1:{port}/mcp'
         def exists():return route_exists(tailscale('serve','status','--json'),host,target)
-        exists()
+        if not exists() and not allow_create:raise Problem('已有路由已变化，请返回确认后重试。')
         if not read('host.txt'):(BASE/'host.txt').write_text(host,'utf8')
     if not read('port.txt'):(BASE/'port.txt').write_text(str(port),'utf8')
     if not running:
@@ -118,6 +116,7 @@ def connect(port,host,report):
     report('本机鉴权与 23 个工具通过。')
     if host:
         if not exists():
+            if not allow_create:raise Problem('已有路由已变化，请返回确认后重试。')
             report('正在创建私网 /mcp 路由…')
             tailscale('serve','--bg','--https=443','--set-path=/mcp',target)
         if not exists():raise Problem('未确认私网路由，请查看 tailscale serve status。')
@@ -167,13 +166,13 @@ def start_tray():
 def main(test=False):
     root=tk.Tk()
     if test:root.withdraw()
-    root.title('MuseDispatch 5.0 · 连接助手')
+    root.title('MuseDispatch 5.1 · 连接助手')
     root.configure(bg='#f2f6f9')
     root.option_add('*Font',('Microsoft YaHei UI',10))
     top=tk.Frame(root,bg='#163447',padx=24,pady=18)
     top.pack(fill='x')
     tk.Label(top,text='MuseDispatch   /   连接助手',font=('Microsoft YaHei UI',16,'bold'),bg='#163447',fg='white').pack(side='left')
-    tk.Label(top,text='5.0.0',bg='#163447',fg='#8cdecd').pack(side='right')
+    tk.Label(top,text='5.1.0',bg='#163447',fg='#8cdecd').pack(side='right')
     frame=tk.Frame(root,bg='#f2f6f9',padx=24,pady=15)
     frame.pack(fill='both',expand=True)
     def label(text,bold=False):
@@ -235,6 +234,8 @@ def main(test=False):
         except Exception:state.config(text='服务未响应，请查看 server.err，未中断任何任务。')
     button(tools,'诊断与恢复',repair)
     button(tools,'显示托盘',start_tray)
+    button(tools,'首次配置',lambda:subprocess.Popen(
+        [str(Path(sys.executable).with_name('pythonw.exe')),'-E','-s','-B',str(BASE/'first_run.py')],cwd=BASE))
     label(('Tailscale 已找到' if shutil.which('tailscale.exe') else '未找到 Tailscale，仅私网需要')+'  ·  缺少组件请看教程，命令检测不验证登录和额度。')
     label('2   选择连接方式',True)
     label('远程使用前，请在电脑和 Muse 中分别登录同一 Tailscale 网络。')

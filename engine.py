@@ -145,7 +145,7 @@ def health()->dict:
     """Check queue and worker threads. Idle does not mean a model account is authenticated."""
     with closing(db()) as c:
         counts=dict(c.execute("select status,count(*) from jobs where status in ('queued','running') group by status"))
-    return {'version':'5.0.0','database':'ok','enabled':prefs.load()['agents'],'unattended':unattended.info(),'workers':{n:t.is_alive() for n,t in WORKERS.items()},
+    return {'version':'5.1.0','database':'ok','enabled':prefs.load()['agents'],'unattended':unattended.info(),'workers':{n:t.is_alive() for n,t in WORKERS.items()},
             'queued':counts.get('queued',0),'running':counts.get('running',0)}
 
 def capabilities()->dict:

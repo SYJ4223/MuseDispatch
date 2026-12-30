@@ -8,17 +8,56 @@ MuseDispatch 是一个运行在 Windows 上的本地任务调度器。**你可�
 
 **Windows x64 · 23 个 MCP 工具 · SQLite 任务记录 · 可选 Tailscale 私网接入**
 
-## Windows 版 5.0
+## 从下载到打开自己的 Muse 空间
 
-**[下载 Windows x64 安装程序](https://github.com/SYJ4223/MuseDispatch/releases/tag/v5.0.0)** ｜ [新手教程](GUIDE.md)
+**[下载 Windows x64 安装程序](https://github.com/SYJ4223/MuseDispatch/releases/tag/v5.1.0)** ｜ [安装教程](GUIDE.md)
 
-1. 下载 Release 说明中的 Setup.exe 到本地，核对 SHA-256 后运行，选择全新目录。程序未做代码签名。首次安装需要联网，缺少 Python 时尝试通过 winget 安装。
-2. 点「配置与安装指引」，可单独使用 Codex 或 DeepSeek Harness。按指引安装并登录对应 CLI，再启动本机模式。点「真实接单测试」后确认，每个已选且已安装的执行器会消耗一次模型调用。只有回复匹配才算通过。
-3. 需要 Muse 时，按下文配置私网和连接器。托盘右键可打开助手、监控或无人值守设置。退出托盘会保留服务。
+运行 EXE 后，首次配置向导按画面引导你选择执行器、接入 Tailscale、确认路由及复制 Muse 提示词。安装器未签名，先核对发布页的 SHA-256。缺少 Python 时，安装器会尝试通过 winget 安装。已有安装请选择新目录，保留原有任务。
+
+想让本机 Agent 协助部署，复制第一段。已装好时，首次向导会自动填好第二段的地址和执行器。也可在这里只替换两处花括号，再发给 Muse。最终的空间链接由 Muse 创建成功后返回。
+
+<details>
+<summary>第一段 · 发给本机 Agent</summary>
+
+```text
+请在这台 Windows 电脑上实际部署 MuseDispatch，并交给 Muse 创建我自己的空间。
+
+项目发布页 https://github.com/SYJ4223/MuseDispatch/releases/latest
+
+1. 下载官方 EXE 和 SHA-256 校验文件，校验后安装到新目录。如发现旧版，保留其配置、任务、端口和数据，迁移前先和我确认。
+2. 检查 Codex CLI 和 DeepSeek Harness。优先使用已经安装并登录的执行器，只有一个可用就配单执行器。需要登录或填凭证时，请打开相应界面，由我输入。
+3. 在 Windows 上安装并登录 Tailscale，使用连接助手配置私网。下载地址 https://tailscale.com/download/windows 。复用本实例的匹配路由，不开启 Funnel。
+4. 实测 MCP 初始化、工具列表、health、capabilities 和 recent，报告真实结果。调用模型可能产生费用，真实派单测试需我确认。
+5. 给我实际生成的 HTTPS /mcp 地址、监控入口、token.txt 的位置，以及一份已经填好地址和执行器的 Muse 提示词。参考仓库首页的第二段。凭证只由我填入 Muse 的安全框。最后引导我在 Muse 创建或选用自己的空间，验证连接并从 Muse 取得真实空间链接。
+```
+
+</details>
+
+<details>
+<summary>第二段 · 发给 Muse</summary>
+
+```text
+请为我创建自己的 Muse 空间，并连接本机 MuseDispatch。已有空间时让我指定沿用，没有时先问空间名称。
+
+MCP 地址：{mcp}
+协议：Streamable HTTP
+鉴权：HTTP Bearer
+本机配置的执行器：{agents}
+
+如果 Muse 尚未接入同一 Tailscale 私网，请引导我在 Muse 设置的连接器中接入。参考 https://tailscale.com/blog/meta-muse-ai-agent-tailscale 。优先复用匹配的连接器。需要令牌时请显示安全凭证框，由我填写本机 token.txt。不要在聊天、任务页或日志中保存令牌。
+
+从 Muse 端实测初始化、工具列表、health、capabilities 和 recent，根据 health.enabled 及 capabilities 判断可用执行器。单执行器不使用 collaborate。首次只读自检，不派单。
+
+在我的空间创建「任务台」，展示真实执行器、任务编号、状态和最后同步时间。空间支持时加手动刷新与详情。数据为空就显示空列表。无法直接调用连接器时，说明哪些查询可以通过 Muse 对话完成。
+
+完成后，返回实际创建或更新的可打开 Muse 空间链接、连接验收结果和未完成事项。若空间无法创建或拿不到链接，报告实际原因和可用入口，不编造网址，也不要把 MCP 地址当作空间链接。
+```
+
+</details>
 
 ## 源码包三步部署
 
-**[下载 Windows 源码 ZIP](https://github.com/SYJ4223/MuseDispatch/archive/refs/tags/v5.0.0.zip) · [安装、登录和排错教程](GUIDE.md)**
+**[下载 Windows 源码 ZIP](https://github.com/SYJ4223/MuseDispatch/archive/refs/tags/v5.1.0.zip) · [安装、登录和排错教程](GUIDE.md)**
 
 | 步骤 | 你要做什么 | 程序会做什么 |
 | --- | --- | --- |
