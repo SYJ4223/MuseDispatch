@@ -1,0 +1,10 @@
+{
+  "local-demo": {
+    "exe": "C:\\TrustedTools\\example.exe",
+    "args": [
+      "--stdio"
+    ],
+    "tool": "version",
+    "arguments": {}
+  }
+}

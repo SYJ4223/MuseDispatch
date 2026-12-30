@@ -1,2 +1,99 @@
-# MuseDispatch
-Windows 本地双智能体调度平台。通过 MCP 协调 Codex 与 DeepSeek Harness，支持并行开发、交叉审查、成果融合和实时监控。
+# MuseDispatch · 勺子总部
+
+**在 Windows 上，让 Codex 和 DeepSeek Harness 各做一版，交叉审查，再合成一份交付物。**
+
+MuseDispatch 是一个本地任务调度器。你可以直接在桌面控制台派单，也可以让 Muse 等支持 MCP 的客户端提交任务、查询进度、核对文件。想知道某个任务到底做到了哪一步，可以打开只读监控页查看记录。
+
+**Windows x64 · 23 个 MCP 工具 · SQLite 任务记录 · 可选 Tailscale 私网接入**
+
+## 先看一个例子
+
+假设你想做一个能双击打开的读书记录网页。在桌面控制台点「新任务」，选择「双方案协作」，交付文件名填 `final.html`，输入下面的需求。
+
+> 制作单文件读书记录网页。可以添加书名和阅读进度，按阅读状态筛选，刷新后保留记录。支持手机和桌面布局，离线可用。请测试空书名、重复书名和刷新恢复。
+
+```mermaid
+flowchart TD
+    Start["桌面控制台或 Muse"] --> Queue["MuseDispatch"]
+    Queue --> A["Codex · A 版"]
+    Queue --> B["DeepSeek Harness · B 版"]
+    A --> Review["DeepSeek Harness 对比两份副本"]
+    B --> Review
+    Review --> Merge["Codex 根据审查意见合并"]
+    Merge --> Verify["核对 final.html 和测试结果"]
+```
+
+两份草稿使用不同工作区。打开「协作流程」可以逐步查看任务和产物。一次完整协作最多派出四个子任务，会使用相应的模型额度。只要改一份现有文件时，可以直接选一个执行器，之后再接力。
+
+**收到回复和通过验收是两件事。** 例如上面的任务，至少要确认文件存在、能打开、添加记录后刷新仍在。只看到 `done` 时，先检查结果和文件。
+
+## 快速开始
+
+| 你想做什么 | 从哪里开始 |
+| --- | --- |
+| 查看或修改源码 | 下载本仓库，按下方源码方式运行 |
+| 给已有调度器配套使用 Codex Skill | 使用 [skills/muse-dispatch](skills/muse-dispatch/SKILL.md)，或下载 Release 中的 Skill 压缩包 |
+
+### 从源码运行
+
+准备 Windows x64、Python 3.12（含 Tk 和 pip）。在仓库根目录打开 PowerShell，依次执行以下命令。首次安装依赖需要联网。
+
+```powershell
+.\Setup.cmd
+.\Configure.cmd
+.\Start.cmd
+```
+
+`Configure.cmd` 可选，用于首次启动前检查环境和设置端口。已有实例运行时，请为新实例选择其他端口。PDF 文本提取使用 pypdf。服务启动后，点击「工具中心」查看执行器状态，点击「网页监控」查看进度。查看码可通过 Tools.cmd 的选项 5 获取。
+
+### 需要另外准备什么
+
+| 功能 | 外部条件 |
+| --- | --- |
+| Codex 派单 | 可从 PATH 调用、已登录且支持所需沙箱参数的 `codex.exe` |
+| DeepSeek Harness 派单 | Node.js、`@deepseek-ai/dsh`、可调用的 `dsh.cmd` 和可用的模型凭证 |
+| 工作区网页检查 | Microsoft Edge，使用隔离的离线网页环境 |
+| 音视频流信息 | PATH 中可用的 `ffprobe.exe` |
+| 远程接入 | 可访问本机私网服务的客户端，例如同一 Tailscale 网络中的设备 |
+
+DeepSeek Harness 是执行器，MCP 中的路由名为 `deepseek`。项目附带的 [harness.yml](harness.yml) 默认选择 `qwen3.8-flash`，推理强度为 `high`。实际模型可用性取决于你的供应商配置和账户权限。
+
+## 接入 Muse 或其他 MCP 客户端
+
+本机 MCP 地址默认为 `http://127.0.0.1:18797/mcp`。在客户端的密钥字段配置 `token.txt` 中的 Bearer 令牌。远端客户端需要能访问这台电脑的私网地址，不能直接使用它自己的 `127.0.0.1`。详见[私网接入、备份与插件配置](GUIDE.md)。
+
+连接后可以先让助手执行一次只读检查。
+
+> 请刷新 MuseDispatch 工具列表，调用 health、catalog、plugin_catalog 和 recent。只报告实际返回的服务版本、执行器状态、可用插件和最近任务数量。不要派单，不要读取任务正文或触发桌面操作。
+
+## 23 个 MCP 工具
+
+| 用途 | 工具 |
+| --- | --- |
+| 服务与能力 | `health` · `capabilities` · `catalog` · `plugin_catalog` |
+| 路由与任务 | `route` · `submit` · `status` · `recent` · `task_progress` · `task_logs` · `task_cancel` |
+| 项目与协作 | `project_history` · `project_memory` · `collaborate` · `workflow_status` · `workflow_cancel` |
+| 文件与验收 | `artifacts` · `browser_check` · `task_review` |
+| 本机授权 | `desktop_request` · `desktop_control` · `plugin_request` · `action_status` |
+
+## 数据和授权
+
+- 本机保存任务记录、工作区和审批结果。模型执行时，任务内容和所选资料可能发送给模型提供商。请只导入允许共享的副本。
+- `viewer.txt` 用于查看监控页，`token.txt` 可用于派单及读取结果。请分开保管。切勿上传运行目录、数据库、日志、备份或带令牌的截图。
+- 桌面操作与插件请求需要在本机逐次确认，10 分钟后失效。当前支持窗口管理和指定应用中的按钮操作。普通模型派单使用独立的授权机制。
+- 可选本地 MCP 插件由用户配置固定命令和参数。插件以本机用户权限运行，请先检查来源及其文件、网络访问行为。
+- 仓库不含模型账号、个人历史、第三方插件凭证或 Muse 中的总部空间。项目可独立使用桌面控制台。
+
+## 自检与反馈
+
+服务启动后，在项目目录执行以下命令，检查未授权访问是否被拒绝、MCP 初始化和工具清单是否正常。
+
+```powershell
+.\venv\Scripts\python.exe -B -X utf8 check.py
+```
+
+自检会显示最近任务，请在分享输出前脱敏。反馈问题时请附上 Windows 版本、安装方式、复现步骤和脱敏后的错误。不要附上完整数据库、密钥或私人项目文件。
+
+## 许可
+
+项目原创代码与配套 Skill 采用 [MIT 许可](LICENSE)。允许修改、分发和商用，分发副本或实质性部分时须保留版权和许可声明。第三方组件按各自许可提供，详见[依赖说明](THIRD_PARTY.md)。
