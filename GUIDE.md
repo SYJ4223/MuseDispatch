@@ -2,30 +2,102 @@
 
 包括调度服务、23 个 MCP 工具、网页与桌面监控、本机授权面板、命令行、模型配置、离线测试和配套 Skill。请在 Muse 中自行创建并命名空间，或使用已有空间。模型账号、授权码、历史数据库及用户工作目录均不随包分发。
 
-## 新电脑部署（源码版）
+## 第一次安装并接入自己的 Muse 空间
 
-1. 把整个文件夹解压到本人独享、可写的本地目录。避免共享盘与云同步。请勿覆盖旧安装。已有同端口实例时先在新目录新建 port.txt，写入另一个空闲端口，例如 18897。默认使用 127.0.0.1 的 18797 端口。
-2. 安装 Python 3.12（含 Tk 和 pip），确认 python 命令可用。运行 Setup.cmd 建立 venv，联网安装依赖并运行模拟测试。移动目录后请重新解压并安装。浏览器检查还需要本机 Edge。
-3. 双击 Start.cmd 启动后台服务与控制台。点「网页监控」可打开 http://127.0.0.1:18797/monitor 。第一次生成 viewer.txt（只读查看码）、token.txt（可派单的 Bearer 密钥）、queue.sqlite 和 workspaces。不要把运行过的目录直接发给别人。仅分享原始压缩包。
-4. Tools.cmd 提供 1 桌面进度、2 本机授权、3 命令行、4 服务自检、5 本机查看码。关闭网页后服务仍在运行。需维护时先确认无任务，再在任务管理器按命令行路径识别本目录 server.py 并结束该实例。不要批量结束 Python。
-5. 真实派单另需本机已登录的 codex.exe 和 dsh.cmd，后者使用 Node.js 和 @deepseek-ai/dsh。默认 DeepSeek Harness 配置为 qwen3.8-flash high，需在 Harness 本地完成供应商凭证配置。执行子进程会过滤 API_KEY、TOKEN 等环境变量，单独设置此类变量可能不足。模型、网络工具和账户额度需在目标机另测。Codex 的工作区沙箱需要支持该模式的 CLI 和可写本地目录。不要关闭审批或放宽全盘权限。
-6. 本地技能参考只读取当前用户 .codex/skills 下的 frontend-design、docx、xlsx、pdf、pptx（各最多 12000 字符）。不包含这些第三方技能。项目副本由 Tools.cmd 的 2 选择，不修改原项目。调用模型可能向提供商发送所选材料，按授权选择。
+**每位用户都要在自己的电脑上安装调度器、配置自己的执行器和连接器。** 复制空间或下载 Skill 都不会自动配置这些服务。只想在 Windows 桌面派单，可以做到第 2 步就停下。
 
-## 可选的 Tailscale 私网
+### 1. 安装并启动本机服务
 
-只需本机使用时跳过。需 Muse 远程访问时，先确保发起方可达私网。首次启动前将本机完整 MagicDNS 名填入 host.txt，例如 machine.tailnet.ts.net，单行，不含协议和端口。修改后重启此实例。查看 tailscale serve status，确认两个子路径未被其他服务占用。以下示例为默认端口。保留已有 443 根路径，不启用 Funnel。
+1. 下载 [v4.1.1 源码 ZIP](https://raw.githubusercontent.com/SYJ4223/MuseDispatch/eba82107ed3851fe6e7d0595863dfdf2b166f27f/MuseDispatch-4.1.1-source.zip)，解压到个人可写的新目录。在包含 `Setup.cmd` 的文件夹打开 PowerShell。请勿直接在 ZIP 中运行。
+2. 准备 Windows x64 和 [Python 3.12](https://www.python.org/downloads/windows/)（含 Tk 和 pip）。运行下面两行，确认第一行显示 3.12.x，第二行最后显示 `Ready`。首次安装需要联网。
 
-    tailscale serve --bg --https=443 --set-path=/mcp http://127.0.0.1:18797/mcp
-    tailscale serve --bg --https=443 --set-path=/monitor http://127.0.0.1:18797/monitor
-    venv\Scripts\python.exe -B -X utf8 check.py --remote
+```powershell
+python -c "import sys, tkinter, pip; print(sys.version)"
+.\Setup.cmd
+```
 
-连接器填 https://machine.tailnet.ts.net/mcp ，通过密钥字段配置 Bearer。只读网页使用同域 /monitor。令牌与查看码分开保管，禁止写入链接和聊天。所有持有派单密钥者都能读取任务结果、启动模型并消耗额度，仅授权可信设备。若私网不通，检查 DNS、Tailnet 访问规则和 Serve 路由。
+3. 如果准备用 Muse 远程连接，先在这台电脑安装并登录 [Tailscale](https://tailscale.com/download/windows)。在 PowerShell 运行下面的命令，记下自己的完整设备域名。只在本机使用可以跳过。
+   
+```powershell
+(tailscale status --json | ConvertFrom-Json).Self.DNSName.TrimEnd('.')
+```
 
-## 接入自己创建的 Muse 空间
+4. **首次启动前**运行 `.\Configure.cmd`。默认端口为 `18797`，已被占用就选另一个。Tailscale 域名填上一步的结果，例如 `machine.tailnet.ts.net`，不带协议、路径、端口或末尾的点。本机使用留空。输入 `YES` 保存。
+5. 运行 `.\Start.cmd` 打开控制台。首次启动会在当前目录生成 `token.txt`、`viewer.txt` 和任务数据库。点「网页监控」可查看进度，查看码在 `viewer.txt`，也可以通过 `Tools.cmd` 的选项 5 查看。
+6. 在同一目录运行下面的检查。出现 `auth+tools OK` 表示本机鉴权及 23 个工具的注册通过。检查会显示最近任务摘要，分享前请脱敏。
 
-先在 Muse 创建空间并取名。为该空间的助手配置可访问的 MuseDispatch MCP 连接器，使用上节的地址和密钥。空间名只用于你在 Muse 里组织工作，无需修改本机配置。可以向助手发送以下指令。
+```powershell
+.\venv\Scripts\python.exe -B -X utf8 check.py
+```
 
-> 这里是我创建的 Muse 空间。请通过 MuseDispatch 查询 health 和 catalog，告诉我能使用哪些执行器。先不要派单。后续只有在我明确要求时才提交任务，并用任务编号跟踪结果。
+如果已经启动过，`Configure.cmd` 会拒绝改配置。等任务结束，停止该目录的 `server.py` 进程，再将自己的完整设备域名单行写入同目录 `host.txt` 并重新启动。端口保存在 `port.txt`，未配置时默认 18797。不要删除数据库或锁文件来重置配置。
+
+### 2. 配置要用的执行器
+
+只使用一个执行器时，手动选已配置的那个。双方案协作需要两个都能实际完成任务。
+
+| 执行器 | 准备工作 | PowerShell 检查 |
+| --- | --- | --- |
+| [Codex CLI](https://developers.openai.com/codex/cli/) | 安装 Windows 版本，启动 Codex 并用自己的账号登录。4.1.1 调用原生 exe，需要支持项目使用的沙箱和命令行参数。 | `Get-Command codex.exe` |
+| [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) | 安装 Node.js 和 [dsh](https://www.npmjs.com/package/@deepseek-ai/dsh)。可用 `npm install -g @deepseek-ai/dsh` 安装，再通过 `dsh.cmd web` 打开其本地界面配置供应商凭证。 | `Get-Command node.exe,dsh.cmd` |
+
+4.1.1 会从 `dsh.cmd` 所在目录查找 `node_modules/@deepseek-ai/dsh/lib/bin.js`，仅临时运行 npx 可能无法满足这个目录结构。默认 [harness.yml](harness.yml) 使用 `qwen-token-plan-individual-cn` 下的 `qwen3.8-flash`，强度 `high`。拥有其他供应商的密钥不代表能调用这个模型。若无对应权限，先在 Harness 中确认能使用的供应商与模型，按本机配置调整默认补丁。使用模型覆盖还需要匹配 `v3.py` 的可选项及相关 YAML。不要把凭证写入仓库。
+
+修改 PATH 后请重启调度服务。**验收时分清三种状态**。
+
+- `health.workers` 为 true 代表调度线程在运行，未安装执行器时也可能为 true。
+- `capabilities` 中的 `cli_found` 为 true 代表找到命令，登录和额度仍需验证。
+- 在桌面控制台点「新任务」，指定一个执行器，发送「只回复 MUSE_OK，不调用工具，不读写文件」。检查实际回复。对另一个执行器单独重复。此步骤会调用模型，可能产生费用。只有两个都回复正确才测试双方案协作。
+
+### 3. 打通私网
+
+在电脑运行 `tailscale serve status`，确认 443 上的 `/mcp` 路径没有被其他服务使用。下例使用默认端口，改过端口请同步替换。按 Tailscale 提示启用所需 HTTPS 功能。仅对私网使用 Serve，无需开启 Funnel。
+
+```powershell
+tailscale serve --bg --https=443 --set-path=/mcp http://127.0.0.1:18797/mcp
+tailscale serve status
+.\venv\Scripts\python.exe -B -X utf8 check.py --remote
+```
+
+预期本机和 HTTPS 地址各出现一次 `auth+tools OK`。这只能证明电脑能通过该地址访问服务。需要从其他私网设备查看网页时，再单独配置下面的可选路径。
+
+```powershell
+tailscale serve --bg --https=443 --set-path=/monitor http://127.0.0.1:18797/monitor
+```
+
+在 Muse 的 **设置 → 连接器** 中查找 Tailscale，按提示登录同一个私网。**Muse 会作为独立节点加入网络**，手机或电脑已经登录仍需做这一步。按需批准 Muse 对目标设备的访问。若网络由组织管理，请核对设备审批和访问规则。无需为此开放整张私网。
+
+参考 [Muse 与 Tailscale 的连接方式](https://tailscale.com/blog/meta-muse-ai-agent-tailscale) 和 [Tailscale Serve 命令](https://tailscale.com/docs/reference/tailscale-cli/serve)。
+
+### 4. 在 Muse 中创建连接器
+
+把下面的示例域名改成第 1 步查到的真实域名，再发给 Muse。若账号没有对应功能，先使用桌面控制台。
+
+> 请帮我添加名为 MuseDispatch 的自定义 MCP 连接器。使用 Streamable HTTP，地址为 https://machine.tailnet.ts.net/mcp ，使用 HTTP Bearer 鉴权。请提供安全密钥输入框，不要让我在聊天中发送密钥。连接后执行 initialize 和 tools/list，再调用 health、capabilities、recent。仅报告服务版本、工具数量、执行器命令是否可见和最近任务数量，不要派单或操作桌面。失败时告诉我失败环节和脱敏后的错误。
+
+选择 Bearer 模式时，在安全密钥框填本机 `token.txt` 的内容。若客户端要求完整请求头，格式为 `Authorization: Bearer <令牌>`，不要重复添加 Bearer。监控页使用的 `viewer.txt` 无法派单。不要把令牌写进提示词、空间网页、链接、截图或公开仓库。没有安全凭证入口时停止配置。
+
+确认实际返回 `health.version = 4.1.1` 和 23 个工具。全新数据库的 `recent` 为空很正常。若近期有测试单，请确认编号与本机一致。服务使用同一个派单令牌，空间名称不会隔离任务数据或权限，请勿让不受信任的人共用。
+
+### 5. 创建或接入自己的 Muse 空间
+
+在 Muse 的 Spaces 中选择创建空间，或在聊天里要求 Muse 创建。也可选中已有空间。把下面这段复制给 Muse，名称和布局可自行更改。
+
+> 请在我自己的 Muse 空间中创建一个名为「我的任务台」的页面，使用我已连接的 MuseDispatch。显示执行器、任务编号、状态、耗时和交付文件。首次只调用 health、capabilities、recent，用真实结果填充。增加手动刷新和按任务编号查询功能。普通聊天不派单，只有我明确要求时才用 submit。双方案协作前先确认两边可用。空间里不保存密钥。若当前空间无法直接调用连接器，明确显示“未连接”，告诉我哪些步骤只能在 Muse 聊天里完成，不要生成模拟进度。
+
+**最后做一次交叉核对**。从本机控制台找一条刚刚完成的测试单，在目标空间里让助手用 `status(job_id)` 查询真实编号。若能读到对应状态和 MUSE_OK，再按需从空间提交一条新的小测试，核对同一编号是否出现在本机控制台，完成后再次查询结果。只有在目标空间实际完成往返，才能确认该空间可以发单和回读。若聊天能调用而空间页面不能调用，可先用聊天派单、控制台或私网监控页查看。
+
+分享空间不会替对方配置账号、连接器和电脑。每位使用者应重新完成上述检查。参考 [Meta 的空间说明](https://www.meta.com/help/superintelligence/2074655449783957/) 和 [连接器说明](https://www.meta.com/help/superintelligence/1687253048996149/)。
+
+### 常见问题
+
+| 现象 | 先检查什么 |
+| --- | --- |
+| 本机能打开，Muse 超时或无法解析域名 | Muse 的 Tailscale 连接、目标节点在线状态、私网 DNS 和访问规则。远程不要填 127.0.0.1。 |
+| HTTP 401 | 是否误用了查看码、重复了 Bearer 前缀或拿了另一台电脑的令牌。未带令牌访问 MCP 被拒绝是正常行为。 |
+| HTTP 404、421 或 TLS 错误 | 检查 /mcp 路径、host.txt、设备域名、Serve 路由和证书。请勿关闭证书验证。 |
+| 工具可见但执行失败 | 核对 CLI 路径、登录、供应商权限、命令版本、工作区写入权限。先查 status 和 task_logs，再决定是否重试。 |
+| 空间能展示界面但没有真实数据 | 在该空间中查已知任务编号，并和聊天里的结果比较。页面布局不能证明连接器已接通。 |
 
 ## 可选的 Codex Skill
 
