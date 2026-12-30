@@ -10,7 +10,7 @@ nav{gap:5px;flex-wrap:wrap;margin-bottom:14px}nav button{border-color:transparen
 @media(max-width:650px){.agent svg,.arrow{display:none}.agent b{font-size:14px}.item{gap:7px;padding:12px}.elapsed{width:auto;font-size:12px}.meta{gap:6px}.tag{padding:3px 6px}nav button{padding:5px 6px;font-size:13px}header{gap:6px;margin-bottom:14px}h1{font-size:16px}header button{padding:6px}#sync{font-size:11px}header svg{width:30px}.agent p{font-size:11px}#agents{padding:12px 0}#gate{margin:12px auto;padding:16px}}
 @media(max-width:430px){.elapsed{display:none}header svg{display:none}nav select{margin-left:0!important}#sync{max-width:100px}.agent{padding:0 9px}}
 </style>
-<main><header><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#4643b8"/><path d="M11 28V12l9 10 9-10v16" fill="none" stroke="white" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><h1>MuseDispatch · 任务 4.3.0</h1><span id="sync" role="status">未连接</span><button hidden id="refresh">刷新</button></header>
+<main><header><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#4643b8"/><path d="M11 28V12l9 10 9-10v16" fill="none" stroke="white" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><h1>MuseDispatch · 任务 5.0.0</h1><span id="sync" role="status">未连接</span><button hidden id="refresh">刷新</button></header>
 <div id="gate"><h2>查看任务进度</h2><p>请输入项目目录下 viewer.txt 中的只读查看码。请勿使用派单令牌。</p><div class="line"><input type="password" required maxlength="64" id="key" aria-label="只读查看码" placeholder="只读查看码" autocomplete="off"><button id="enter" type="button">查看</button></div><div id="error" role="alert"></div></div>
 <div id="live" hidden><div id="connection" role="status" style="background:white;border-radius:12px;padding:10px 14px;margin-bottom:12px;color:#186651;overflow-wrap:anywhere"></div><div id="agents"></div>
 <nav aria-label="按状态筛选"><select id="filter" class="push" aria-label="执行者"><option value="">全部执行者</option><option value="local">本机副本</option><option value="codex">Codex</option><option value="deepseek">DeepSeek Harness</option></select></nav>
@@ -73,7 +73,7 @@ async function refresh(){
  $('gate').hidden=true;$('live').hidden=$('refresh').hidden=false;$('key').value=''
  const u=d.health.unattended, running=Object.values(d.health.workers).every(Boolean)
  const watch=!u.enabled?'守护关闭':!u.watching?'守护未响应':u.keep_awake?'守护中 · 防自动休眠':'守护中 · 系统休眠策略'
- $('connection').textContent='调度服务在线 · '+(running?'双工作线程运行中':'工作线程异常')+' · '+watch
+ $('connection').textContent='调度服务在线 · '+(running?'已启用 '+(d.health.enabled||[]).map(x=>x==='codex'?'Codex':'DeepSeek Harness').join(' + '):'工作线程异常')+' · '+watch
  $('connection').style.color=running&&(!u.enabled||u.watching)?'#186651':'#a15414'
  $('sync').textContent='已同步 '+stamp;$('sync').className='ok'
  let sig=JSON.stringify(rows)
@@ -91,4 +91,16 @@ $('lookup').oninput=render;$('filter').onchange=render;$('refresh').onclick=refr
 $('close').onclick=()=>$('detail').close();$('detail').onclose=()=>{opened=''}
 $('lock').onclick=()=>location.reload()
 document.addEventListener('visibilitychange',refresh);setInterval(refresh,3000)
+async function unlockOnce(){
+ if(!/^#once=[\w-]{32}$/.test(location.hash))return
+ const ticket=location.hash.slice(6)
+ history.replaceState(null,'',location.pathname)
+ try{
+  const r=await fetch(location.pathname,{method:'POST',headers:{'X-Once':ticket},credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(5000)})
+  if(!r.ok)throw Error()
+  secret=(await r.json()).key
+  await refresh()
+ }catch{$('error').textContent='快捷登录失效，请从连接助手重新打开或输入只读查看码。'}
+}
+unlockOnce()
 </script></html>

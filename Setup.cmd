@@ -6,6 +6,7 @@ set "PYTHONPATH="
 set "PYTHONHOME="
 set "PIP_DISABLE_PIP_VERSION_CHECK=1"
 set "V=venv\Scripts\python.exe"
+if /i "%~1"=="--detect" goto detect
 if exist "%V%" goto check
 call :findpy
 if defined PY goto create
@@ -24,11 +25,15 @@ echo [1/3] Creating an isolated Python environment...
 echo [2/3] Installing project dependencies...
 "%V%" -m pip install -r requirements.txt || goto fail
 echo [3/3] Testing local components...
-for %%T in (test30.py test40.py test41.py test42.py test43.py) do "%V%" -B -X utf8 %%T || goto fail
+for %%T in (test30.py test40.py test41.py test42.py test43.py test50.py) do "%V%" -B -X utf8 %%T || goto fail
 echo Ready.
 if /i "%~1"=="--wizard" exit /b 0
 pause
 exit /b 0
+:detect
+call :findpy
+if defined PY exit /b 0
+exit /b 1
 :findpy
 set "PY="
 py.exe -3.12 -c "import tkinter,venv" >nul 2>&1 && set "PY=py.exe -3.12"
@@ -43,5 +48,5 @@ exit /b 0
 echo Install Python 3.12 with Tk and pip from https://www.python.org/downloads/windows/ and retry.
 :fail
 echo Setup incomplete. Check Python, network and the errors above.
-pause
+if /i not "%~1"=="--wizard" pause
 exit /b 1

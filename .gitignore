@@ -25,3 +25,12 @@ unattended.mode
 unattended.state
 unattended.new
 unattended.tmp
+
+space-name.txt
+space-name.tmp
+
+preferences.json
+preferences.tmp
+provider.dpapi
+provider.tmp
+install.log

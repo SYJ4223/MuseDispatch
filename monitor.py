@@ -1,4 +1,6 @@
 from pathlib import Path
+from html import escape
+from settings import PORT
 from contextlib import closing
 import engine,json
 import secrets, sqlite3, time
@@ -28,12 +30,32 @@ def snapshot(job):
         return dict(now=int(time.time()),health=engine.health(),rows=[dict(id=r['id'],agent=r['agent'],title=r['title'],created=r['created'],finished=r['finished'],status=engine.phase(r),timeout_minutes=r['timeout_minutes'],parent_id=r['parent_id'],
             **(engine.timing(db,r) if r['status']=='running' else {})) for r in rows])
 
+def named_page():
+    try:title=(base/'space-name.txt').read_text('utf8').strip()
+    except (OSError,UnicodeError):return page
+    if not title or len(title)>32 or not title.isprintable():return page
+    return page.replace('MuseDispatch · 任务',escape(title)+' · 任务',2)
+
+pending=None
 async def monitor(scope,receive,send):
+    global pending
     req=Request(scope)
-    if req.method!='GET':
+    if req.method=='POST':
+        host=f'127.0.0.1:{PORT}'
+        local=(req.client and req.client.host=='127.0.0.1' and req.headers.get('host')==host
+               and req.headers.get('origin') in (None,'http://'+host))
+        ticket=req.headers.get('x-once','').encode()
+        if local and secrets.compare_digest(req.headers.get('x-view-key','').encode(),viewer):
+            pending=(secrets.token_urlsafe(24),time.monotonic()+30)
+            res=JSONResponse({'ticket':pending[0]},headers=headers)
+        elif local and pending and time.monotonic()<pending[1] and secrets.compare_digest(ticket,pending[0].encode()):
+            pending=None
+            res=JSONResponse({'key':viewer.decode()},headers=headers)
+        else:res=Response(status_code=401,headers=headers)
+    elif req.method!='GET':
         res=Response(status_code=405,headers=headers)
     elif 'data' not in req.query_params:
-        res=HTMLResponse(page,headers=headers)
+        res=HTMLResponse(named_page(),headers=headers)
     elif not secrets.compare_digest(req.headers.get('x-view-key','').encode(),viewer):
         res=Response(status_code=401,headers=headers)
     else:

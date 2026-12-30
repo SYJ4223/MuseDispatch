@@ -23,7 +23,7 @@ def catalog()->dict:
     conf=e.BASE/'enabled-skills.txt'
     if conf.exists():enabled.extend(x for x in conf.read_text('utf-8-sig').splitlines() if re.fullmatch('[a-zA-Z0-9_-]{1,64}',x))
     return dict(codex=codex,deepseek={FLASH:['high'],DS:LEVELS},
-                defaults={'codex':'CLI default','deepseek':FLASH+' high'},
+                defaults={k:v for k,v in e.prefs.load().items() if k!='agents'},
                 skills=[s for s in dict.fromkeys(enabled) if (SKILLS/s/'SKILL.md').is_file() and (SKILLS/s/'SKILL.md').resolve()==SKILLS/s/'SKILL.md'],
                 media={n:bool(shutil.which(n)) for n in ['ffmpeg','ffprobe']},
                 plugins='See plugin_catalog for locally approved tools')

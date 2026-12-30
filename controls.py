@@ -41,7 +41,9 @@ def toolbar(root,selected):
         task.pack(fill='both',expand=True,pady=8)
         row=ttk.Frame(f)
         row.pack(fill='x')
-        choices=['自动分配','Codex','DeepSeek Harness']+([] if parent else ['双方案协作'])
+        from preferences import load
+        active=load()['agents']
+        choices=['自动分配']+['Codex' if a=='codex' else 'DeepSeek Harness' for a in active]+([] if parent or len(active)<2 else ['双方案协作'])
         ttk.Combobox(row,state='readonly',textvariable=agent,values=choices,width=20).pack(side='left')
         ttk.Label(row,text='  每单时限（分钟）').pack(side='left')
         ttk.Spinbox(row,from_=5,to=60,textvariable=minute,width=5).pack(side='left')

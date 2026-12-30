@@ -8,9 +8,17 @@ MuseDispatch 是一个运行在 Windows 上的本地任务调度器。**你可�
 
 **Windows x64 · 23 个 MCP 工具 · SQLite 任务记录 · 可选 Tailscale 私网接入**
 
-## 三步部署
+## Windows 版 5.0
 
-**[下载 Windows 源码 ZIP](https://github.com/SYJ4223/MuseDispatch/archive/refs/tags/v4.3.0.zip) · [安装、登录和排错教程](GUIDE.md)**
+**[下载 Windows x64 安装程序](https://github.com/SYJ4223/MuseDispatch/releases/tag/v5.0.0)** ｜ [新手教程](GUIDE.md)
+
+1. 下载 Release 说明中的 Setup.exe 到本地，核对 SHA-256 后运行，选择全新目录。程序未做代码签名。首次安装需要联网，缺少 Python 时尝试通过 winget 安装。
+2. 点「配置与安装指引」，可单独使用 Codex 或 DeepSeek Harness。按指引安装并登录对应 CLI，再启动本机模式。点「真实接单测试」后确认，每个已选且已安装的执行器会消耗一次模型调用。只有回复匹配才算通过。
+3. 需要 Muse 时，按下文配置私网和连接器。托盘右键可打开助手、监控或无人值守设置。退出托盘会保留服务。
+
+## 源码包三步部署
+
+**[下载 Windows 源码 ZIP](https://github.com/SYJ4223/MuseDispatch/archive/refs/tags/v5.0.0.zip) · [安装、登录和排错教程](GUIDE.md)**
 
 | 步骤 | 你要做什么 | 程序会做什么 |
 | --- | --- | --- |

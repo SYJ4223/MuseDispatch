@@ -38,15 +38,16 @@ def route(task:str)->dict:
     with closing(e.db()) as c:
         loads=dict(c.execute("select agent,count(*) from jobs where finished is null group by agent"))
     prefer='deepseek' if research and not eng else 'codex'
-    eligible=[n for n,d in e.capabilities().items() if h['workers'].get(n) and d['cli_found']]
+    eligible=[n for n,d in e.capabilities().items() if h['workers'].get(n) and d['cli_found'] and d.get('enabled',True)]
     if not eligible:raise ValueError('no eligible agent')
     name=min(eligible,key=lambda n:loads.get(n,0)+(n!=prefer)*(2 if eng or research else 0))
-    return dict(agent=name,model=v3.FLASH if name=='deepseek' else 'default',
+    return dict(agent=name,model=e.prefs.load()[name],
         effort='high' if name=='deepseek' or re.search('架构|复杂|重构|审查',task) else 'medium' if eng else 'low',
         queue={n:loads.get(n,0) for n in e.AGENTS},quota=None)
 
 def collaborate(task:str,output_file:str,request_id:str,timeout_minutes:int=20)->dict:
     """Explicit four-job workflow for a single new file. Both models receive the brief and drafts. No external actions. Budget per job."""
+    if len(e.prefs.load()['agents'])<2:raise ValueError('双方案协作需要启用两个执行器')
     if not re.fullmatch('[A-Za-z0-9_-]{8,64}',request_id) or not 1<=len(task.strip())<=3500 or len(task)>3500:raise ValueError('bad request_id or brief')
     if not re.fullmatch(r'[\w-]{1,70}\.(?:html|txt|md|py|js|css|json|csv|docx|xlsx|pptx|pdf)',output_file) or Path(output_file).is_reserved() or re.search('secret|credential|password|token|^viewer[.]|^id_rsa',output_file,re.I):raise ValueError('choose one safe output filename, e.g. final.html')
     if not 5<=timeout_minutes<=60:raise ValueError('minutes must be 5..60')

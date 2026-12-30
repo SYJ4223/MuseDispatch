@@ -3,7 +3,7 @@ from pathlib import Path
 import json, os, queue, re, shutil, socket, subprocess, sys, threading, urllib.error
 import tkinter as tk
 from tkinter import ttk, messagebox
-import psutil
+import psutil, preferences as prefs
 
 BASE=Path(__file__).resolve().parent
 class Problem(Exception):pass
@@ -77,7 +77,7 @@ def probe(url):
     except urllib.error.HTTPError as err:
         if err.code!=401:raise
     else:raise Problem('未授权请求未被拒绝，请检查服务地址和鉴权。')
-    call('initialize',{'protocolVersion':'2025-06-18','capabilities':{},'clientInfo':{'name':'setup','version':'4.3'}},url)
+    call('initialize',{'protocolVersion':'2025-06-18','capabilities':{},'clientInfo':{'name':'setup','version':'5.0'}},url)
     tools={t['name'] for t in call('tools/list',{},url)['tools']}
     if len(tools)!=23 or not {'submit','health','recent','capabilities','collaborate'}<=tools:raise Problem('工具清单不匹配，请检查服务版本。')
     def invoke(name):
@@ -85,15 +85,15 @@ def probe(url):
         if r.get('isError'):raise Problem(name+' 调用失败。')
         return unpack(r)
     health=invoke('health')
-    if health['version']!='4.3.0' or not all(health['workers'].get(k) for k in ['codex','deepseek']):raise Problem('版本或工作线程异常，请检查 server.err。')
+    if health['version']!='5.0.0' or not all(health['workers'].get(k) for k in ['codex','deepseek']):raise Problem('版本或工作线程异常，请检查 server.err。')
     invoke('recent')
     return invoke('capabilities')
 
 def prompt(host):
-    return (f'请添加 MuseDispatch 自定义 MCP 连接器，使用 Streamable HTTP，地址 https://{host}/mcp ，'
+    return ('本机仅允许派给 '+', '.join(prefs.load()['agents'])+'。单执行器时禁止调用 collaborate。'+f'请添加 MuseDispatch 自定义 MCP 连接器，使用 Streamable HTTP，地址 https://{host}/mcp ，'
             '鉴权选 HTTP Bearer，请提供安全密钥框，不要在聊天中索取令牌。'
             '先初始化并列出工具，再调用 health、capabilities 和 recent。报告实际版本、工具数、执行器命令是否可见和最近任务数。'
-            '预期为 4.3.0 和 23 个工具，不要模拟结果。失败时说明出错步骤并停止。'
+            '预期为 5.0.0 和 23 个工具，不要模拟结果。失败时说明出错步骤并停止。'
             '连接成功后，在我指定的 Muse 空间中添加任务页；没有空间时先问我名称。'
             '列出真实任务编号、执行器和状态，支持手动刷新。若空间无法调用连接器，请明确说明。'
             '不要保存密钥到页面，未经我明确要求不要派单。')
@@ -133,18 +133,47 @@ def executors(caps=None):
         if not detected:return '缺少组件'
         if caps is not None and not caps[name]['cli_found']:return '服务未找到'
         return '已找到'
-    return 'Codex  '+label('codex',shutil.which('codex.exe'))+'     /     DeepSeek Harness  '+label('deepseek',ok)
+    return 'Codex  '+label('codex',prefs.codex_path())+'     /     DeepSeek Harness  '+label('deepseek',ok)
+
+NAME=BASE/'space-name.txt'
+DEFAULT='MuseDispatch'
+def save_name(value):
+    value=value.strip() or DEFAULT
+    if len(value)>32 or not value.isprintable():raise Problem('请输入最多 32 个可显示字符。')
+    tmp=NAME.with_suffix('.tmp')
+    tmp.write_text(value,'utf8')
+    tmp.replace(NAME)
+    return value
+
+def view_key():
+    value=read('viewer.txt')
+    if not re.fullmatch(r'[A-Za-z0-9_-]{32}',value):raise Problem('请先启动本机模式，生成只读查看码。')
+    return value
+
+def monitor_url():
+    from client import opener
+    from urllib.request import Request
+    port=local_port()
+    if not owns_port(port):raise Problem('请先启动本机模式，再打开监控。')
+    url=f'http://127.0.0.1:{port}/monitor'
+    req=Request(url,method='POST',headers={'X-View-Key':view_key()})
+    with opener.open(req,timeout=3) as res:ticket=json.load(res)['ticket']
+    if not re.fullmatch(r'[A-Za-z0-9_-]{32}',ticket):raise Problem('请检查监控服务版本。')
+    return url+'#once='+ticket
+
+def start_tray():
+    subprocess.Popen([str(Path(sys.executable).with_name('pythonw.exe')),'-E','-s','-B',str(BASE/'tray.py')],cwd=BASE,creationflags=subprocess.CREATE_NO_WINDOW)
 
 def main(test=False):
     root=tk.Tk()
     if test:root.withdraw()
-    root.title('MuseDispatch 4.3 · 连接助手')
+    root.title('MuseDispatch 5.0 · 连接助手')
     root.configure(bg='#f2f6f9')
     root.option_add('*Font',('Microsoft YaHei UI',10))
     top=tk.Frame(root,bg='#163447',padx=24,pady=18)
     top.pack(fill='x')
     tk.Label(top,text='MuseDispatch   /   连接助手',font=('Microsoft YaHei UI',16,'bold'),bg='#163447',fg='white').pack(side='left')
-    tk.Label(top,text='4.3.0',bg='#163447',fg='#8cdecd').pack(side='right')
+    tk.Label(top,text='5.0.0',bg='#163447',fg='#8cdecd').pack(side='right')
     frame=tk.Frame(root,bg='#f2f6f9',padx=24,pady=15)
     frame.pack(fill='both',expand=True)
     def label(text,bold=False):
@@ -161,16 +190,86 @@ def main(test=False):
         b.pack(side='left',padx=(0,10))
         return b
     label('1   检查本机环境',True)
-    agents=label(executors())
-    label('命令检测不验证登录和额度。双方案需要两个执行器均可用。')
+    agents=label('')
+    def detect():
+        agents.config(text=executors()+'  ·  启用 '+', '.join(prefs.load()['agents']))
+    detect()
+    def saved():
+        detect()
+        write('配置已保存。请重新连接以更新提示词。')
+        copybtn.config(state='disabled')
+        state.config(text='配置已保存。')
+    results=[]
+    def diagnose():
+        detect()
+        if not messagebox.askyesno('真实任务测试','将启动或检查本机服务，并为每个已启用且已安装的执行器派一条短回复任务。会调用模型、消耗额度，并留下任务记录。继续吗？',default='no',parent=root):return
+        results.clear()
+        diag.config(state='disabled')
+        def run():
+            try:
+                connect(local_port(),'',lambda s:events.put(('status',s)))
+                from client import tool
+                prefs.test_jobs(tool,prefs.load()['agents'],lambda s:events.put(('result',s)))
+            except Problem as err:events.put(('result',str(err)))
+            except Exception:events.put(('result','检查失败，请检查端口、账号和 server.err。'))
+            finally:events.put(('finish',None))
+        threading.Thread(target=run,daemon=True).start()
+    tools=row()
+    button(tools,'配置与安装指引',lambda:prefs.options(root,saved))
+    diag=button(tools,'真实接单测试',diagnose)
+    def repair():
+        detect()
+        try:
+            port=local_port()
+            if not owns_port(port):start(False);return
+            from client import tool
+            h=tool('health')
+            msg='服务正常' if all(h['workers'].values()) else '工作线程异常，请等待任务结束后重启'
+            missing=[a for a in h['enabled'] if not prefs.ready(a)]
+            if missing:msg+=' · 缺少 '+', '.join(missing)+'，请点「配置与安装指引」'
+            if h['unattended']['enabled'] and not h['unattended']['watching']:
+                subprocess.Popen([str(Path(sys.executable).with_name('pythonw.exe')),'-B',str(BASE/'unattended.py'),'--watch'],cwd=BASE)
+                msg+=' · 已尝试恢复守护'
+            state.config(text=msg)
+        except Problem as err:state.config(text=str(err))
+        except Exception:state.config(text='服务未响应，请查看 server.err，未中断任何任务。')
+    button(tools,'诊断与恢复',repair)
+    button(tools,'显示托盘',start_tray)
+    label(('Tailscale 已找到' if shutil.which('tailscale.exe') else '未找到 Tailscale，仅私网需要')+'  ·  缺少组件请看教程，命令检测不验证登录和额度。')
     label('2   选择连接方式',True)
     label('远程使用前，请在电脑和 Muse 中分别登录同一 Tailscale 网络。')
     actions=row()
-    state=label('尚未启动。仅本机模式不会新增私网路由。')
-    state.config(height=3,fg='#006b60')
+    view=row()
+    ttk.Label(view,text='监控名称').pack(side='left')
+    name=ttk.Entry(view,width=16)
+    name.pack(side='left',padx=8)
+    name.insert(0,read(NAME.name) or DEFAULT)
+    def action(kind):
+        try:
+            if kind=='save':
+                title=save_name(name.get())
+                name.delete(0,'end')
+                name.insert(0,title)
+                msg='已保存，刷新监控页生效。Muse 空间名称需在 Muse 内修改。'
+            elif kind=='copy':
+                code=view_key()
+                root.clipboard_clear()
+                root.clipboard_append(code)
+                msg='已复制只读查看码，请勿公开分享。'
+            else:
+                os.startfile(monitor_url())
+                msg='已打开本机监控。刷新或锁定后可从这里重新进入。'
+            state.config(text=msg,fg='#006b60')
+        except Problem as ex:state.config(text=str(ex),fg='#a13425')
+        except Exception:state.config(text='操作失败，请检查本机服务、目录权限及默认浏览器。',fg='#a13425')
+    button(view,'保存名称',lambda:action('save'))
+    button(view,'复制查看码',lambda:action('copy'))
+    button(view,'打开本机监控',lambda:action('open'))
+    state=label('首次使用请先启动本机模式或连接私网。')
+    state.config(height=2,fg='#006b60')
     label('3   把连接提示词发给 Muse',True)
     label('提示词不含令牌。只在可信连接器的 Bearer 密钥框内填写 token.txt 内容。')
-    box=tk.Text(frame,width=64,height=6,wrap='word',padx=10,pady=8,relief='flat',state='disabled')
+    box=tk.Text(frame,width=64,height=3,wrap='word',padx=10,pady=8,relief='flat',state='disabled')
     box.pack(fill='both',expand=True,pady=5)
     buttons=row()
     events=queue.SimpleQueue()
@@ -206,7 +305,14 @@ def main(test=False):
     def poll():
         while not events.empty():
             kind,data=events.get()
-            if kind=='confirm':
+            if kind=='finish':
+                diag.config(state='normal')
+                state.config(text='测试结束，结果见弹窗或任务监控。')
+                messagebox.showinfo('接单测试','\n'.join(results),parent=root)
+            elif kind=='result':
+                results.append(data)
+                state.config(text=data)
+            elif kind=='confirm':
                 host,target,response=data
                 response.put(messagebox.askyesno('新增 Tailscale 私网路由',f'https://{host}/mcp\n→ {target}\n\n仅在私网创建持久路由。可访问设备仍需派单密钥。继续吗？',parent=root,default='no'))
             elif kind=='status':state.config(text=data)
@@ -215,7 +321,7 @@ def main(test=False):
                 if kind=='error':state.config(text=data,fg='#a13425')
                 else:
                     host,port,caps=data
-                    agents.config(text=executors(caps))
+                    agents.config(text=executors(caps)+'  ·  启用 '+', '.join(prefs.load()['agents']))
                     desk.config(state='normal')
                     if host:
                         state.config(text=f'本机与私网自检通过 · 23 个工具 · 端口 {port}\n仍需在 Muse 端验证连接。',fg='#006b60')
@@ -237,11 +343,15 @@ def main(test=False):
     poll()
     if test:
         root.update()
+        prefs.options(root,saved)
+        root.update()
         assert copybtn.instate(['disabled'])
         events.put(('ok',('test.example.ts.net',18797,{'codex':{'cli_found':False},'deepseek':{'cli_found':False}})))
         poll()
         assert not copybtn.instate(['disabled']) and 'test.example.ts.net/mcp' in box.get('1.0','end')
         root.destroy()
-    else:root.mainloop()
+    else:
+        start_tray()
+        root.mainloop()
 
 if __name__=='__main__':main('--test' in sys.argv)

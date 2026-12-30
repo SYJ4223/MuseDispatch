@@ -2,6 +2,7 @@ from pathlib import Path
 from typing import Literal
 from contextlib import closing
 import json, os, shutil, sqlite3, subprocess, threading, uuid, time, re, sys
+import preferences as prefs
 import psutil, v3, team, unattended
 
 BASE = Path(__file__).resolve().parent
@@ -54,6 +55,9 @@ def submit(agent:Agent, task:str, follow_up:str='', request_id:str='', timeout_m
     if agent not in AGENTS or not task.strip() or len(task)>8000: raise ValueError('invalid agent or task')
     if request_id and not re.fullmatch('[a-zA-Z0-9_-]{8,64}',request_id): raise ValueError('invalid request_id')
     if follow_up and sources:raise ValueError('choose in-place follow_up or isolated sources')
+    selected=prefs.load()
+    if agent not in selected['agents']:raise ValueError('执行器已停用，请检查本机配置')
+    if not model and selected[agent] not in ('default',v3.FLASH):model=selected[agent]
     options=v3.settings(agent,model,effort,skill,sources)
     jid = request_id or uuid.uuid4().hex
     with closing(db()) as c:
@@ -94,7 +98,7 @@ def recent()->list[dict]:
 
 def command(name):
     if name=='codex':
-        exe=shutil.which('codex.exe')
+        exe=prefs.codex_path()
         if not exe: raise FileNotFoundError('codex.exe')
         return [exe,'exec','--ignore-user-config','-c','windows.sandbox=mxc','--sandbox','workspace-write','--skip-git-repo-check','--ephemeral','--no-subagents','--web-search','live','--json','-']
     if name!='deepseek': raise ValueError('unknown agent')
@@ -141,12 +145,12 @@ def health()->dict:
     """Check queue and worker threads. Idle does not mean a model account is authenticated."""
     with closing(db()) as c:
         counts=dict(c.execute("select status,count(*) from jobs where status in ('queued','running') group by status"))
-    return {'version':'4.3.0','database':'ok','unattended':unattended.info(),'workers':{n:t.is_alive() for n,t in WORKERS.items()},
+    return {'version':'5.0.0','database':'ok','enabled':prefs.load()['agents'],'unattended':unattended.info(),'workers':{n:t.is_alive() for n,t in WORKERS.items()},
             'queued':counts.get('queued',0),'running':counts.get('running',0)}
 
 def capabilities()->dict:
     """Configured tools and CLI availability, not a live provider or quota test."""
-    return {a:{'cli_found':bool(shutil.which('codex.exe' if a=='codex' else 'dsh.cmd')),
+    return {a:{'cli_found':prefs.ready(a),'enabled':a in prefs.load()['agents'],
                'sandbox':'workspace-write','search':'live' if a=='codex' else 'deepseek-search-api',
                'fetch':'open_page' if a=='codex' else 'deepseek-fetch-api',
                'network_scope':'public web tools only; no extra shell network access',
@@ -245,6 +249,7 @@ def run(j,cancel):
             '6. 按用户指定的格式交付。涉及文件时说明实际产物、已验证项和遗留问题；未执行的检查不得报通过，未完成要如实说明。\n\n任务：\n'+j['task'])
     env={k:v for k,v in os.environ.items() if not re.search('TOKEN|SECRET|API_KEY|PASSWORD',k,re.I)}
     if cancel.is_set():return 'cancelled',''
+    prefs.inject(env,j["agent"])
     with subprocess.Popen(v3.configure(command(j['agent']),j['agent'],opts),cwd=wd,env=env,stdin=-1,stdout=-1,stderr=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW) as proc:
         end=threading.Event()
         timedout=threading.Event()

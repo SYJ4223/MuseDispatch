@@ -153,6 +153,10 @@ def panel(test=False):
     else:root.mainloop()
 
 if __name__=='__main__':
-    if '--watch' in sys.argv:watch()
+    if '--watch' in sys.argv:
+        if mode() in ('ac','normal') and (BASE/'tray.py').exists():
+            from wizard import start_tray
+            start_tray()
+        watch()
     elif len(sys.argv)==3 and sys.argv[1]=='--set':print(apply(sys.argv[2]))
     else:panel('--test' in sys.argv)
