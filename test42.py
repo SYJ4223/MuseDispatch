@@ -50,8 +50,8 @@ with patch('client.call') as call:
     from urllib.error import HTTPError
     call.side_effect=[
         HTTPError('url',401,'unauthorized',{},None),{},
-        {'tools':[{'name':n} for n in ['submit','health','recent','capabilities','collaborate']+list(map(str,range(18)))]},
-        {'content':[{'text':'{"version":"5.1.0","workers":{"codex":true,"deepseek":true}}'}]},
+        {'tools':[{'name':n} for n in ['submit','health','recent','capabilities','collaborate']+list(map(str,range(22)))]},
+        {'content':[{'text':'{"version":"6.1.0","workers":{"codex":true,"deepseek":true}}'}]},
         {'structuredContent':{'result':[]}},
         {'content':[{'text':'{"codex":{"cli_found":true}}'}]}]
     assert w.probe('https://test.example.ts.net/mcp')['codex']['cli_found']

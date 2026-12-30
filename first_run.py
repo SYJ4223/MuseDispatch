@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 import preferences
 import wizard
 
+
 TAILSCALE = 'https://tailscale.com/download/windows'
 EXECUTORS = {'codex': 'Codex', 'deepseek': 'DeepSeek Harness'}
 
@@ -66,6 +67,11 @@ class FirstRun:
     def welcome(self):
         self.screen('开始配置 MuseDispatch', '安装已完成。接下来选择本机执行器，再连接你自己的 Muse 空间。',
                     '开始配置', self.choose, extra=('复制本机 Agent 部署提示词', self.copy_agent))
+        ttk.Button(self.content,text='安装组件或导入旧版数据',command=self.maintenance_window).pack(anchor='w')
+
+    def maintenance_window(self):
+        from desktop_pages import open_maintenance
+        open_maintenance(self.root)
 
     def copy_agent(self):
         text = (wizard.BASE / 'AgentPrompt.txt').read_text('utf8')

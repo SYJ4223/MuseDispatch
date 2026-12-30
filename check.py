@@ -6,7 +6,7 @@ def check(url):
     else: raise AssertionError('missing authentication')
     res=call('initialize',{'protocolVersion':'2025-06-18','capabilities':{},'clientInfo':{'name':'test','version':'1'}},url)
     print(res['serverInfo'])
-    assert {t['name'] for t in call('tools/list',{},url)['tools']}=={'capabilities', 'recent', 'status', 'task_review', 'health', 'artifacts', 'submit', 'task_logs', 'task_cancel','task_progress','catalog','project_history','desktop_request','browser_check','route','project_memory','collaborate','workflow_status','workflow_cancel','desktop_control','plugin_catalog','plugin_request','action_status'}
+    assert {t['name'] for t in call('tools/list',{},url)['tools']}=={'capabilities', 'recent', 'status', 'task_review', 'health', 'artifacts', 'submit', 'task_logs', 'task_cancel','task_progress','catalog','project_history','desktop_request','browser_check','route','project_memory','collaborate','workflow_status','workflow_cancel','desktop_control','plugin_catalog','plugin_request','action_status','plan_submit','plan_status','plan_cancel','notifications'}
     print('auth+tools OK')
 check(LOCAL)
 for args in [dict(agent='shell',task='test'),dict(agent='codex',task='test',follow_up='../bad')]:

@@ -10,12 +10,12 @@ nav{gap:5px;flex-wrap:wrap;margin-bottom:14px}nav button{border-color:transparen
 @media(max-width:650px){.agent svg,.arrow{display:none}.agent b{font-size:14px}.item{gap:7px;padding:12px}.elapsed{width:auto;font-size:12px}.meta{gap:6px}.tag{padding:3px 6px}nav button{padding:5px 6px;font-size:13px}header{gap:6px;margin-bottom:14px}h1{font-size:16px}header button{padding:6px}#sync{font-size:11px}header svg{width:30px}.agent p{font-size:11px}#agents{padding:12px 0}#gate{margin:12px auto;padding:16px}}
 @media(max-width:430px){.elapsed{display:none}header svg{display:none}nav select{margin-left:0!important}#sync{max-width:100px}.agent{padding:0 9px}}
 </style>
-<main><header><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#4643b8"/><path d="M11 28V12l9 10 9-10v16" fill="none" stroke="white" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><h1>MuseDispatch · 任务 5.1.0</h1><span id="sync" role="status">未连接</span><button hidden id="refresh">刷新</button></header>
+<main><header><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#4643b8"/><path d="M11 28V12l9 10 9-10v16" fill="none" stroke="white" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><h1>MuseDispatch · 任务 6.1.0</h1><span id="sync" role="status">未连接</span><button hidden id="refresh">刷新</button></header>
 <div id="gate"><h2>查看任务进度</h2><p>请输入项目目录下 viewer.txt 中的只读查看码。请勿使用派单令牌。</p><div class="line"><input type="password" required maxlength="64" id="key" aria-label="只读查看码" placeholder="只读查看码" autocomplete="off"><button id="enter" type="button">查看</button></div><div id="error" role="alert"></div></div>
-<div id="live" hidden><div id="connection" role="status" style="background:white;border-radius:12px;padding:10px 14px;margin-bottom:12px;color:#186651;overflow-wrap:anywhere"></div><div id="agents"></div>
+<div id="live" hidden><div id="connection" role="status" style="background:white;border-radius:12px;padding:10px 14px;margin-bottom:12px;color:#186651;overflow-wrap:anywhere"></div><div id="agents"></div><button id="notifications">允许完成提醒</button><p id="notice" role="status"></p>
 <nav aria-label="按状态筛选"><select id="filter" class="push" aria-label="执行者"><option value="">全部执行者</option><option value="local">本机副本</option><option value="codex">Codex</option><option value="deepseek">DeepSeek Harness</option></select></nav>
 <input id="lookup" type="search" aria-label="筛选任务" placeholder="搜索任务编号或摘要" style="margin-bottom:12px"><section id="list"></section><footer><span>最多显示 100 条 · 每 3 秒同步 · 待验收表示已回复，尚未核验</span><button id="lock">锁定</button></footer></div>
-<dialog id="detail"><div class="line"><h2>任务详情</h2><button class="push" id="close">关闭</button></div><article><p id="info"></p><h3>执行记录</h3><pre id="events"></pre><h3>工作区文件（含接力）</h3><pre id="files"></pre><h3>任务内容</h3><pre id="task"></pre><h3>执行反馈</h3><pre id="result"></pre></article></dialog></main>
+<dialog id="detail"><div class="line"><h2>任务详情</h2><button class="push" id="close">关闭</button></div><article><p id="info"></p><h3>执行记录</h3><pre id="events"></pre><h3>工作区文件（含接力）</h3><div id="files"></div><pre id="preview"></pre><h3>任务内容</h3><pre id="task"></pre><h3>执行反馈</h3><pre id="result"></pre></article></dialog></main>
 <script>
 const $=id=>document.getElementById(id), names={local:'本机副本',codex:'Codex',deepseek:'DeepSeek Harness'}, labels={queued:'排队中',running:'执行中',done:'已回复',blocked:'受阻',completed:'已验收',reviewing:'待验收',cancelled:'已取消',failed:'失败',interrupted:'中断',timed_out:'超时'}
 let secret='',rows=[],now=0,tab='全部',busy=false,opened='',loaded='',last='',stamp=''
@@ -47,6 +47,66 @@ function render(){
  b.querySelector('.elapsed').textContent=duration(r);b.onclick=()=>openJob(r)
  list.append(b);if(focus===r.id)b.focus({preventScroll:true})
  }}
+function fileButtons(job, items, sharing){
+ const box=$('files')
+ box.replaceChildren()
+ if(!items.files.length){box.textContent='暂无文件';return}
+ if(!sharing){box.textContent=items.files.map(f=>f.name+' · '+f.size+' B').join('\n');return}
+ for(const file of items.files){
+   const row=document.createElement('div');row.className='line'
+   const name=document.createElement('span');name.textContent=file.name
+   row.append(name)
+   for(const mode of ['预览','下载']){
+     const button=document.createElement('button');button.textContent=mode
+     button.onclick=async()=>{
+       button.disabled=true
+       try{
+         const query=new URLSearchParams({job,file:file.name,preview:mode==='预览'?'1':'0'})
+         const response=await fetch(location.pathname+'?'+query,{headers:{'X-View-Key':secret},cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(15000)})
+         if(!response.ok)throw Error()
+         if(mode==='预览'&&(response.headers.get('Content-Type')||'').startsWith('text/plain')){
+           $('preview').textContent=await response.text()
+         }else if(mode==='预览'){
+           const url=URL.createObjectURL(await response.blob())
+           const image=document.createElement('img');image.alt=file.name;image.style.maxWidth='100%'
+           image.onload=image.onerror=()=>URL.revokeObjectURL(url)
+           image.src=url;$('preview').replaceChildren(image)
+         }else{
+           const url=URL.createObjectURL(await response.blob())
+           const link=document.createElement('a');link.href=url;link.download=file.name.split('/').pop()
+           link.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
+         }
+       }catch{$('preview').textContent='文件暂时无法读取。请检查分享开关、任务状态、文件格式和 16 MiB 限额。'}
+       finally{button.disabled=false}
+     }
+     row.append(button)
+   }
+   box.append(row)
+ }
+}
+let seenFinished=null
+function updateNotifications(items){
+ const finished=new Set(items.filter(r=>r.finished).map(r=>r.id))
+ if(seenFinished){
+   const fresh=items.filter(r=>r.finished&&!seenFinished.has(r.id))
+   if(fresh.length){
+     const message=fresh.length+' 条任务已结束，点击任务查看结果'
+     $('notice').textContent=message
+     if('Notification' in window&&Notification.permission==='granted'){
+       try{new Notification('MuseDispatch',{body:message})}catch{}
+     }
+   }
+ }
+ seenFinished=finished
+}
+$('notifications').onclick=async()=>{
+ if(!('Notification' in window)){$('notice').textContent='此浏览器仅支持页面内提醒。';return}
+ try{
+   const value=await Notification.requestPermission()
+   $('notice').textContent=value==='granted'?'系统提醒已允许，保持监控页打开。':'页面内提醒仍可使用。'
+ }catch{$('notice').textContent='此浏览器仅支持页面内提醒。'}
+}
+
 async function get(job=''){
  let response=await fetch(location.pathname+'?data=1'+(job?'&job='+encodeURIComponent(job):''),{headers:{'X-View-Key':secret},cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(7000)})
  if(!response.ok)throw Error(response.status===401?'查看码无效':'读取失败')
@@ -54,22 +114,22 @@ async function get(job=''){
 async function openJob(r){
  const same=opened===r.id;opened=r.id;loaded=r.status
  $('info').textContent=r.id+' · '+names[r.agent]+' · '+labels[r.status]+' · '+time(r.created)+' · 含排队 '+duration(r)+' · 时限 '+r.timeout_minutes+'分钟'+budget(r)+(r.parent_id?' · 接续 '+r.parent_id:'')+(r.last_event_at?' · 最近事件 '+time(r.last_event_at):'')
- if(!same){$('task').textContent='正在读取…';$('result').textContent='';$('events').textContent='';$('files').textContent=''}
+ if(!same){$('preview').replaceChildren();$('task').textContent='正在读取…';$('result').textContent='';$('events').textContent='';$('files').textContent=''}
  if(!$('detail').open)$('detail').showModal()
  try{let d=await get(r.id);if(opened!==d.id)return;
  const names={timed_out:'超时',queued:'排队',running:'开始执行',done:'收到回复',web:'网络工具',web_search:'网页搜索',web_fetch:'网页读取',started:'开始',completed:'结束',tool:'工具',tool_call:'工具调用',error:'错误',failed:'失败',blocked:'受阻',cancelled:'取消',review:'验收',command_execution:'执行命令',file_change:'文件变更'}
  $('events').textContent=d.logs.map(l=>time(l.at).slice(-8)+'  '+l.event.split(':').map(x=>names[x]||x).join(' · ')).join('\n')
- $('files').textContent=(d.artifacts.files.map(f=>f.name+'  ·  '+f.size+' B').join('\n')||'暂无文件')+(d.artifacts.truncated?'\n仅显示前 100 项':'')
+ if(!same||!$('files').hasChildNodes()||$('files').dataset.ready!==(d.sharing+':'+r.finished)){fileButtons(r.id,d.artifacts,d.sharing&&Boolean(r.finished));$('files').dataset.ready=d.sharing+':'+r.finished}
  const o=d.options||{}
  const meta=[d.flow?'协作 '+d.flow.id+' · '+({drafts:'并行制作',review:'交叉审查',merge:'合并中',reviewing:'已交付',blocked:'受阻',cancelled:'已取消'}[d.flow.stage]||d.flow.stage)+' '+d.flow.reason:'',o.model||'',o.effort||'',o.skill||'',o.sources?'副本来源 '+Object.keys(o.sources).join('、'):'',d.usage?'令牌统计 '+Object.entries(d.usage).map(([k,v])=>k+' '+v).join(' / '):''].filter(Boolean)
  if(meta.length)$('info').textContent+=' · '+meta.join(' · ')
  $('task').textContent=d.task;$('result').textContent=d.result||labels[d.phase]}
  catch{if(opened===r.id){$('task').textContent='读取失败，将自动重试';loaded=''}}}
 async function refresh(){
- if(busy||!secret||document.hidden)return
+ if(busy||!secret)return
  busy=true
  try{let d=await get();
- rows=d.rows;now=d.now;stamp=time(now).slice(-8)
+ rows=d.rows;updateNotifications(rows);now=d.now;stamp=time(now).slice(-8)
  $('gate').hidden=true;$('live').hidden=$('refresh').hidden=false;$('key').value=''
  const u=d.health.unattended, running=Object.values(d.health.workers).every(Boolean)
  const watch=!u.enabled?'守护关闭':!u.watching?'守护未响应':u.keep_awake?'守护中 · 防自动休眠':'守护中 · 系统休眠策略'

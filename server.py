@@ -5,7 +5,7 @@ import uvicorn
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
 from starlette.responses import Response
-import extensions, engine, v3, team, threading
+import extensions, engine, v3, team, plans, threading
 
 BASE=engine.BASE
 lock=(BASE/'server.lock').open('a+b')
@@ -19,7 +19,7 @@ from settings import PORT, HOST as host
 mcp=FastMCP('MuseDispatch',stateless_http=True,json_response=True,max_request_body_size=65536,
     transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=True,
     allowed_hosts=[f'127.0.0.1:{PORT}']+([host+':443',host] if host else []),allowed_origins=['https://'+host] if host else []))
-for fn in (engine.submit,engine.status,engine.recent,engine.health,engine.capabilities,engine.task_logs,engine.task_cancel,engine.artifacts,engine.task_review,engine.task_progress,v3.catalog,v3.project_history,v3.desktop_request,v3.browser_check,team.route,team.project_memory,team.collaborate,team.workflow_status,team.workflow_cancel,extensions.plugin_catalog,extensions.plugin_request,extensions.desktop_control,extensions.action_status): mcp.tool()(fn)
+for fn in (engine.submit,engine.status,engine.recent,engine.health,engine.capabilities,engine.task_logs,engine.task_cancel,engine.artifacts,engine.task_review,engine.task_progress,v3.catalog,v3.project_history,v3.desktop_request,v3.browser_check,team.route,team.project_memory,team.collaborate,team.workflow_status,team.workflow_cancel,extensions.plugin_catalog,extensions.plugin_request,extensions.desktop_control,extensions.action_status,plans.plan_submit,plans.plan_status,plans.plan_cancel,plans.notifications): mcp.tool()(fn)
 app=mcp.streamable_http_app()
 
 async def gate(scope,receive,send):

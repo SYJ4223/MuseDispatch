@@ -3,13 +3,14 @@ from typing import Literal
 from contextlib import closing
 import json, os, shutil, sqlite3, subprocess, threading, uuid, time, re, sys
 import preferences as prefs
+import executors
 import psutil, v3, team, unattended
 
 BASE = Path(__file__).resolve().parent
 from settings import ROOT
 DB = BASE/'queue.sqlite'
 Agent = Literal['codex','deepseek']
-AGENTS = ('codex','deepseek')
+AGENTS = prefs.BOTH
 USER = Path.home()
 EVENT = {name:threading.Event() for name in AGENTS}
 
@@ -36,6 +37,8 @@ def init():
         if 'parent_id' not in cols:
             c.execute('alter table jobs add column parent_id text')
         team.init(c)
+        import plans
+        plans.init(c)
         import extensions
         extensions.init(c)
         c.execute('create table if not exists events(seq integer primary key, job text, at integer,event text)')
@@ -97,15 +100,7 @@ def recent()->list[dict]:
         return [dict(id=r["id"],agent=r["agent"],status=r["status"],created=r["created"],phase=phase(r)) for r in c.execute("select id,agent,status,created,verdict,result from jobs order by rowid desc limit 20")]
 
 def command(name):
-    if name=='codex':
-        exe=prefs.codex_path()
-        if not exe: raise FileNotFoundError('codex.exe')
-        return [exe,'exec','--ignore-user-config','-c','windows.sandbox=mxc','--sandbox','workspace-write','--skip-git-repo-check','--ephemeral','--no-subagents','--web-search','live','--json','-']
-    if name!='deepseek': raise ValueError('unknown agent')
-    dsh=shutil.which('dsh.cmd')
-    if not dsh: raise FileNotFoundError('dsh.cmd')
-    p=Path(dsh).parent
-    return [str(p/'node.exe') if (p/'node.exe').is_file() else (shutil.which('node.exe') or 'node.exe'),str(p/'node_modules/@deepseek-ai/dsh/lib/bin.js'),'--profile','headless','--patch',str(BASE/'harness.yml'),'--permission-mode','workspace-write','--approval-policy','ask','--json','-']
+    return executors.command(name, BASE)
 
 WORKERS={}
 ACTIVE={}
@@ -145,7 +140,7 @@ def health()->dict:
     """Check queue and worker threads. Idle does not mean a model account is authenticated."""
     with closing(db()) as c:
         counts=dict(c.execute("select status,count(*) from jobs where status in ('queued','running') group by status"))
-    return {'version':'5.1.0','database':'ok','enabled':prefs.load()['agents'],'unattended':unattended.info(),'workers':{n:t.is_alive() for n,t in WORKERS.items()},
+    return {'version':'6.1.0','database':'ok','enabled':prefs.load()['agents'],'unattended':unattended.info(),'workers':{n:t.is_alive() for n,t in WORKERS.items()},
             'queued':counts.get('queued',0),'running':counts.get('running',0)}
 
 def capabilities()->dict:
@@ -314,6 +309,7 @@ def run(j,cancel):
             watcher.join()
         if cancel.is_set():return 'cancelled',''
         if timedout.is_set():return 'timed_out','已达到本单时限。已落盘文件保留在原工作区，可用 follow_up 和本单编号发起续做。'
+        if answer and BLOCKED.search(answer):return 'blocked',answer.strip()[:24000]
         if proc.returncode or not answer.strip():return 'failed',f'CLI exit {proc.returncode}，未取得有效回复'
         return 'done',answer.strip()[:24000]
 

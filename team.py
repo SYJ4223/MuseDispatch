@@ -19,12 +19,16 @@ def init(c):
         id text primary key, request text unique, brief text, file text, minutes integer,
         stage text, reason text default '', created integer)''')
 
-def project_memory(job_id:str,note:str|None=None)->dict:
+def project_memory(job_id:str,note:str|None=None,append:bool=False)->dict:
     """Read the shared project note. Explicit note replaces it, empty string clears. Never include credentials."""
     with closing(e.db()) as c:
         j=c.execute('select project from jobs where id=?',(job_id,)).fetchone()
         if not j:raise ValueError('unknown job')
         if note is not None:
+            if append:
+                previous=c.execute('select note from notes where project=?',j).fetchone()
+                if previous and previous['note']:
+                    note=previous['note']+'\n'+time.strftime('%Y-%m-%d')+' · '+note.strip()
             if len(note)>3000:raise ValueError('limit 3000 characters')
             c.execute('insert or replace into notes values(?,?,?)',(j[0],note.strip(),int(time.time())))
         r=c.execute('select note,updated from notes where project=?',j).fetchone()
@@ -139,5 +143,8 @@ def watch():
     while True:
         WAKE.wait(2)
         WAKE.clear()
-        try:tick()
+        try:
+            tick()
+            import plans
+            plans.tick()
         except Exception:logging.exception('workflow coordinator')

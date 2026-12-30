@@ -10,11 +10,11 @@ using System.Drawing;
 class Setup : Form {
     Label info=new Label {Left=24,Top=85,Width=530,Height=70,Text="安装到当前用户目录，无需手动配置 Python。首次安装需要联网。\n缺少 Python 3.12 时会调用 Windows 程序包管理器安装。\n不会更改旧版、登录账号或自动开启远程访问。"};
     Button run=new Button {Text="开始安装",Left=412,Top=199,Width=134,Height=38};
-    TextBox folder=new TextBox {Left=24,Top=155,Width=520,Text=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"MuseDispatch-5")};
+    TextBox folder=new TextBox {Left=24,Top=155,Width=520,Text=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"MuseDispatch-6.1")};
     string dir;
     bool busy;
     Setup(){
-        Text="MuseDispatch 5.1 安装助手"; Font=new Font("Microsoft YaHei UI",10);
+        Text="MuseDispatch 6.1 安装助手"; Font=new Font("Microsoft YaHei UI",10);
         ClientSize=new Size(572,258);FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
         Controls.AddRange(new Control[]{new Label{Text="MuseDispatch    /    安装到新目录",Left=24,Top=22,Width=535,Height=48,Font=new Font(Font.FontFamily,16,FontStyle.Bold),ForeColor=Color.FromArgb(22,52,71)},info,folder,run});
         run.Click+=async(s,e)=>{
@@ -52,7 +52,7 @@ class Setup : Form {
         }
         if(Cmd("call Setup.cmd --wizard")!=0)throw new Exception("安装或自检未通过，请检查网络与 install.log，修复后可在该目录运行 Install.cmd。");
         if(!test){
-            string link=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"MuseDispatch 5.lnk");
+            string link=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"MuseDispatch 6.1.lnk");
             if(!File.Exists(link)){
                 dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
                 dynamic item=shell.CreateShortcut(link);

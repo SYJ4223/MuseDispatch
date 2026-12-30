@@ -3,7 +3,8 @@ from pathlib import Path
 import json,os,shutil,sys,subprocess,time,uuid
 import win32crypt
 BASE=Path(__file__).resolve().parent
-BOTH=('codex','deepseek')
+from executors import EXECUTORS, codex_path, ready
+BOTH=tuple(EXECUTORS)
 MODELS=('qwen3.8-flash','deepseek-v4.1-flash-1214')
 ENV='QWEN_TOKEN_PLAN_INDIVIDUAL_CN_API_KEY'
 
@@ -12,23 +13,6 @@ def load():
     except FileNotFoundError:return dict(agents=list(BOTH),deepseek=MODELS[0],codex='default')
     if p['agents'] not in (list(BOTH),['codex'],['deepseek']) or p['deepseek'] not in MODELS:raise ValueError('检查 preferences.json')
     return p
-
-def codex_path():
-    exe=shutil.which('codex.exe')
-    if exe:return exe
-    shim=shutil.which('codex.cmd')
-    if shim:
-        root=Path(shim).parent/'node_modules/@openai'
-        for pkg in ('codex/node_modules/@openai/codex-win32-x64','codex-win32-x64','codex'):
-            p=root/pkg/'vendor/x86_64-pc-windows-msvc/codex/codex.exe'
-            if p.is_file():return str(p)
-    return None
-
-def ready(agent):
-    if agent=='codex':return bool(codex_path())
-    dsh=shutil.which('dsh.cmd')
-    return bool(dsh and (Path(dsh).parent/'node_modules/@deepseek-ai/dsh/lib/bin.js').is_file()
-        and (shutil.which('node.exe') or Path(dsh).with_name('node.exe').is_file()))
 
 def save(agents,model,codex,key='',clear=False):
     if agents not in (list(BOTH),['codex'],['deepseek']) or model not in MODELS:raise ValueError('请选择有效配置')

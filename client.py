@@ -1,11 +1,16 @@
 from pathlib import Path
 import sys,json,ssl,urllib.request,urllib.error
 BASE=Path(__file__).resolve().parent
-from settings import LOCAL,REMOTE,PORT
+from settings import LOCAL,REMOTE,PORT,setting
+_DEFAULT=object()
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs):return None
 opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
-def call(method,params,url=LOCAL,auth=True):
+def call(method,params,url=_DEFAULT,auth=True):
+    if url is _DEFAULT:
+        port=int(setting('port.txt',str(PORT)))
+        if not 1024<=port<=65535:raise ValueError('Invalid port.txt')
+        url=f'http://127.0.0.1:{port}/mcp' 
     headers={'Content-Type':'application/json','Accept':'application/json, text/event-stream'}
     if not url:raise ValueError('configure host.txt before remote checks')
     if auth: headers['Authorization']='Bearer '+(BASE/'token.txt').read_text().strip()

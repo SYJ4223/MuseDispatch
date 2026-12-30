@@ -14,7 +14,7 @@ def run(test=False):
     try:msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
     except OSError:return
     def menu(hwnd,msg,w,l):
-        if l==c.WM_LBUTTONDBLCLK:open_ui('wizard.py')
+        if l==c.WM_LBUTTONDBLCLK:open_ui('progress.pyw')
         if l==c.WM_RBUTTONUP:
             m=gui.CreatePopupMenu()
             try:
@@ -35,7 +35,7 @@ def run(test=False):
         gui.PostQuitMessage(0)
         return 0
     def show(hwnd,*args):
-        gui.Shell_NotifyIcon(gui.NIM_ADD,(hwnd,1,gui.NIF_ICON|gui.NIF_MESSAGE|gui.NIF_TIP,c.WM_USER+1,gui.LoadIcon(0,c.IDI_APPLICATION),'MuseDispatch 5 · '+str(PORT)))
+        gui.Shell_NotifyIcon(gui.NIM_ADD,(hwnd,1,gui.NIF_ICON|gui.NIF_MESSAGE|gui.NIF_TIP,c.WM_USER+1,gui.LoadIcon(0,c.IDI_APPLICATION),'MuseDispatch 6 · '+str(PORT)))
         return 0
     cls=gui.WNDCLASS()
     cls.hInstance=win32api.GetModuleHandle(None)

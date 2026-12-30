@@ -3,6 +3,7 @@ from html import escape
 from settings import PORT
 from contextlib import closing
 import engine,json
+import remote_artifacts
 import secrets, sqlite3, time
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, Response
@@ -16,7 +17,7 @@ viewer=file.read_text().strip().encode()
 if len(viewer)!=32: raise ValueError('Invalid viewer key')
 page=(base/'monitor.html').read_text(encoding='utf8')
 headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff',
-         'Content-Security-Policy':"default-src 'none'; connect-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"}
+         'Content-Security-Policy':"default-src 'none'; connect-src 'self'; img-src blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"}
 
 def snapshot(job):
     with closing(sqlite3.connect((base/'queue.sqlite').as_uri()+'?mode=ro',uri=True,timeout=1)) as db:
@@ -24,7 +25,7 @@ def snapshot(job):
         if job:
             row=db.execute('select id,task,result,options,usage,status,verdict,timeout_minutes,parent_id from jobs where id=?',(job,)).fetchone()
             flow=db.execute('select id,stage,reason from flows where id=?',(job.rsplit('-',1)[0],)).fetchone()
-            return dict(row,flow=dict(flow) if flow else None,options=json.loads(row['options']),usage=json.loads(row['usage'] or 'null'),phase=engine.phase(row),logs=engine.events(db,job),artifacts=engine.files(db,job)) if row else None
+            return dict(row,flow=dict(flow) if flow else None,sharing=remote_artifacts.FLAG.is_file(),options=json.loads(row['options']),usage=json.loads(row['usage'] or 'null'),phase=engine.phase(row),logs=engine.events(db,job),artifacts=engine.files(db,job)) if row else None
         rows=db.execute("""select id,agent,status,result,verdict,created,finished,timeout_minutes,parent_id,substr(task,1,100) as title
             from jobs order by status='running' desc,status='queued' desc,rowid desc limit 100""")
         return dict(now=int(time.time()),health=engine.health(),rows=[dict(id=r['id'],agent=r['agent'],title=r['title'],created=r['created'],finished=r['finished'],status=engine.phase(r),timeout_minutes=r['timeout_minutes'],parent_id=r['parent_id'],
@@ -54,6 +55,19 @@ async def monitor(scope,receive,send):
         else:res=Response(status_code=401,headers=headers)
     elif req.method!='GET':
         res=Response(status_code=405,headers=headers)
+    elif 'file' in req.query_params:
+        if not secrets.compare_digest(req.headers.get('x-view-key','').encode(),viewer):
+            res=Response(status_code=401,headers=headers)
+        else:
+            try:
+                data,mime,disposition=await run_in_threadpool(
+                    remote_artifacts.read,req.query_params.get('job',''),req.query_params['file'],
+                    req.query_params.get('preview')=='1')
+                res=Response(data,media_type=mime,headers=headers | ({'Content-Disposition':disposition} if disposition else {}))
+            except PermissionError:
+                res=Response(status_code=403,headers=headers)
+            except Exception:
+                res=Response(status_code=404,headers=headers)
     elif 'data' not in req.query_params:
         res=HTMLResponse(named_page(),headers=headers)
     elif not secrets.compare_digest(req.headers.get('x-view-key','').encode(),viewer):

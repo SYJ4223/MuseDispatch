@@ -6,11 +6,17 @@ MuseDispatch 是一个运行在 Windows 上的本地任务调度器。**你可�
 
 你可以直接在桌面控制台派单，也可以让 Muse 等支持 MCP 的客户端提交任务、查询进度、核对文件。想知道某个任务到底做到了哪一步，可以打开只读监控页查看记录。
 
-**Windows x64 · 23 个 MCP 工具 · SQLite 任务记录 · 可选 Tailscale 私网接入**
+**Windows x64 · 27 个 MCP 工具 · SQLite 任务记录 · 可选 Tailscale 私网接入**
+
+## 6.1 桌面控制台
+
+运行 Start.cmd，或双击系统托盘图标。总览显示队列和执行器检测结果，任务页支持按编号或内容搜索、查看同项目任务及派发接力。成果页读取选中任务的文件清单、进度和日志。连接与设置页集中提供连接助手、首次配置、无人值守和本机授权入口。
+
+6.1 内置适配 Codex 和 DeepSeek Harness，保留现有 MCP 接口与 5.1 的首次配置流程。
 
 ## 从下载到打开自己的 Muse 空间
 
-**[下载 Windows x64 安装程序](https://github.com/SYJ4223/MuseDispatch/releases/tag/v5.1.0)** ｜ [安装教程](GUIDE.md)
+**[下载 Windows x64 安装程序](https://github.com/SYJ4223/MuseDispatch/releases/tag/v6.1.0)** ｜ [安装教程](GUIDE.md)
 
 运行 EXE 后，首次配置向导按画面引导你选择执行器、接入 Tailscale、确认路由及复制 Muse 提示词。安装器未签名，先核对发布页的 SHA-256。缺少 Python 时，安装器会尝试通过 winget 安装。已有安装请选择新目录，保留原有任务。
 
@@ -51,13 +57,14 @@ MCP 地址：{mcp}
 在我的空间创建「任务台」，展示真实执行器、任务编号、状态和最后同步时间。空间支持时加手动刷新与详情。数据为空就显示空列表。无法直接调用连接器时，说明哪些查询可以通过 Muse 对话完成。
 
 完成后，返回实际创建或更新的可打开 Muse 空间链接、连接验收结果和未完成事项。若空间无法创建或拿不到链接，报告实际原因和可用入口，不编造网址，也不要把 MCP 地址当作空间链接。
+当实际工具列表包含 plan_submit、plan_status、plan_cancel 时，只有我明确要求自动拆解才提交计划，先说明调用次数、时限以及是否允许换执行器。notifications 可在支持定时查询的空间内检查已结束任务，按任务编号去重。如果空间无法定时查询，请告诉我可在监控页查看完成提醒。
 ```
 
 </details>
 
 ## 源码包三步部署
 
-**[下载 Windows 源码 ZIP](https://github.com/SYJ4223/MuseDispatch/archive/refs/tags/v5.1.0.zip) · [安装、登录和排错教程](GUIDE.md)**
+**[下载 Windows 源码 ZIP](https://github.com/SYJ4223/MuseDispatch/archive/refs/tags/v6.1.0.zip) · [安装、登录和排错教程](GUIDE.md)**
 
 | 步骤 | 你要做什么 | 程序会做什么 |
 | --- | --- | --- |
@@ -145,7 +152,7 @@ DeepSeek Harness 是执行器，MCP 中的路由名为 `deepseek`。项目附带
 
 > 请刷新 MuseDispatch 工具列表，调用 health、capabilities、catalog、plugin_catalog 和 recent。只报告实际返回的服务版本、执行器状态、可用插件和最近任务数量。不要派单，不要读取任务正文或触发桌面操作。
 
-## 23 个 MCP 工具
+## 27 个 MCP 工具
 
 | 用途 | 工具 |
 | --- | --- |
