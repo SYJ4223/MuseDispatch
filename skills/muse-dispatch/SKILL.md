@@ -9,6 +9,10 @@ description: 通过 MuseDispatch 为用户自行创建的 Muse 空间或本机�
 
 优先调用已授权的 MuseDispatch MCP。没有连接器时，可在用户指定的 Windows 项目根目录运行 venv\Scripts\python.exe -B -X utf8 check.py 核对本机服务。不要读出或发送 token.txt、viewer.txt。若服务不可达，报告失败环节，不虚构执行记录。不要从执行器内递归派单。
 
+## 4.2 首次部署
+
+全新目录运行 Install.cmd，已安装时运行 Connect.cmd。由用户在本机确认新增 Tailscale 私网路由。只复制助手生成的连接提示词，令牌由用户在安全凭证框填写。私网检查完成后，在目标 Muse 空间里检查 health、capabilities 和 recent，不能把 worker 在线或客户端命令存在当作账号登录成功。
+
 ## 先核实
 用 health 检查版本、队列和 worker，再用 catalog 与 capabilities 区分配置、CLI 可见性和实际可用性。账号、联网、模型余额须另有实测证据。用户只问进度时，查 recent 和具体编号的 status、task_progress、task_logs、artifacts，不新建任务。recent 仅含最近 20 单。静默和超时分开判断。
 

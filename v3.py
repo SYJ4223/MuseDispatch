@@ -99,7 +99,7 @@ def project_history(job_id:str)->dict:
         return dict(latest=rows[0]['id'],runs=[dict(id=r['id'],agent=r['agent'],parent=r['parent_id'],phase=e.phase(r),sources=list(json.loads(r['options']).get('sources',{})),summary=r['result'][:500]) for r in rows])
 
 def desktop_request(job_id:str,preview_file:str='')->dict:
-    """Request opening a finished workspace folder or a plain text preview (.txt or .md). Requires local one-time confirmation in the 4.1 panel within 10 minutes."""
+    """Request opening a finished workspace folder or a plain text preview (.txt or .md). Requires local one-time confirmation in the local panel within 10 minutes."""
     with closing(e.db()) as c:
         c.execute('begin immediate')
         root=workspace(c,job_id)

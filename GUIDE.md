@@ -1,14 +1,34 @@
-# MuseDispatch 4.1.1（Windows 源码包）
+# MuseDispatch 4.2.0（Windows 源码包）
 
 包括调度服务、23 个 MCP 工具、网页与桌面监控、本机授权面板、命令行、模型配置、离线测试和配套 Skill。请在 Muse 中自行创建并命名空间，或使用已有空间。模型账号、授权码、历史数据库及用户工作目录均不随包分发。
 
-## 第一次安装并接入自己的 Muse 空间
+## 三步部署
+
+1. **电脑安装**。下载 [v4.2.0 源码 ZIP](https://github.com/SYJ4223/MuseDispatch/archive/refs/tags/v4.2.0.zip)，解压到个人独享、可写的新目录。双击 Install.cmd，等待安装和自检完成。推荐 Python 3.12（含 Tk、pip）。如果找不到 Python 且本机有 winget，安装脚本会询问是否为当前用户安装 Python。没有 winget 或安装失败时按下文手动准备 Python 后重试。安装依赖需要联网。
+2. **选择连接方式**。在电脑和 Muse 分别登录同一个 Tailscale 私网，点击「一键连接 Tailscale 私网」。助手自动尝试从 18797 起选择空闲端口，读取设备域名，检测 443 下的 /mcp。已有配置匹配时复用，否则显示待添加的路由，需本机确认。只使用本地桌面时点「启动本机模式」，跳过第三步。
+3. **发给 Muse**。私网验证通过后，点「复制 Muse 提示词」，在 Muse 中发送。按「定位密钥文件」找到 token.txt，用文本编辑器在本机打开，只把内容填入可信的 Bearer 凭证框。请勿在聊天、网页源码或截图中展示密钥。按提示给空间取名，已有空间也可指定。务必在目标空间查回本机的真实任务编号。
+
+向导会验证两条路径均拒绝未授权访问，检查 MCP 初始化、23 个工具、health、capabilities 和 recent。提示词不会携带令牌。私网自检从本机发出，不保证 Muse 端已获得访问权限。模型账号、额度和命令兼容性需要用下文的小任务实测。
+
+首次连接后可以直接关掉助手，服务仍在运行。以后双击 Connect.cmd 重新检测或生成提示词，Start.cmd 直接启动控制台。若首次选了本机模式，切换私网前先等待工作结束并停止本目录 server.py，再运行 Connect.cmd。使用本机模式不会移除原有的私网路由。
+
+### 升级与迁移
+
+- 等旧实例所有任务和协作结束，按文末备份流程操作。解压到新目录，单独运行 Setup.cmd，恢复前不要启动服务。恢复完成后运行 Connect.cmd。旧版自定义安装请先核实工作区路径，勿直接覆盖。
+- 若保留旧服务并行运行，可让新实例先用本机模式。若要沿用私网地址，先核对旧路由指向和本机端口，再停止旧实例。可用 Configure.cmd 在新实例首次启动前设置原端口与域名。仅当 /mcp 目标一致时助手才会复用旧路由。新实例使用自己的密钥，需更新 Muse 连接器。
+- 除非明确要调整网络，请勿重置 Serve 配置。检测到 Funnel、临时 Serve 转发、其他 443 协议或 /mcp 冲突时，请先检查 tailscale serve status。连接助手仅管理私网 /mcp，不会自动配置 /monitor。
+
+## 手动设置与实测
+
+已使用连接助手时，可跳过下方第 1 步和第 3 步的命令。请保留第 2 步的执行器验证、第 4 和第 5 步的 Muse 端验证。
+
+
 
 **每位用户都要在自己的电脑上安装调度器、配置自己的执行器和连接器。** 复制空间或下载 Skill 都不会自动配置这些服务。只想在 Windows 桌面派单，可以做到第 2 步就停下。
 
 ### 1. 安装并启动本机服务
 
-1. 下载 [v4.1.1 源码 ZIP](https://raw.githubusercontent.com/SYJ4223/MuseDispatch/eba82107ed3851fe6e7d0595863dfdf2b166f27f/MuseDispatch-4.1.1-source.zip)，解压到个人可写的新目录。在包含 `Setup.cmd` 的文件夹打开 PowerShell。请勿直接在 ZIP 中运行。
+1. 下载 [v4.2.0 源码 ZIP](https://github.com/SYJ4223/MuseDispatch/archive/refs/tags/v4.2.0.zip)，解压到个人可写的新目录。在包含 `Setup.cmd` 的文件夹打开 PowerShell。请勿直接在 ZIP 中运行。
 2. 准备 Windows x64 和 [Python 3.12](https://www.python.org/downloads/windows/)（含 Tk 和 pip）。运行下面两行，确认第一行显示 3.12.x，第二行最后显示 `Ready`。首次安装需要联网。
 
 ```powershell
@@ -38,10 +58,10 @@ python -c "import sys, tkinter, pip; print(sys.version)"
 
 | 执行器 | 准备工作 | PowerShell 检查 |
 | --- | --- | --- |
-| [Codex CLI](https://developers.openai.com/codex/cli/) | 安装 Windows 版本，启动 Codex 并用自己的账号登录。4.1.1 调用原生 exe，需要支持项目使用的沙箱和命令行参数。 | `Get-Command codex.exe` |
+| [Codex CLI](https://developers.openai.com/codex/cli/) | 安装 Windows 版本，启动 Codex 并用自己的账号登录。4.2.0 调用原生 exe，需要支持项目使用的沙箱和命令行参数。 | `Get-Command codex.exe` |
 | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) | 安装 Node.js 和 [dsh](https://www.npmjs.com/package/@deepseek-ai/dsh)。可用 `npm install -g @deepseek-ai/dsh` 安装，再通过 `dsh.cmd web` 打开其本地界面配置供应商凭证。 | `Get-Command node.exe,dsh.cmd` |
 
-4.1.1 会从 `dsh.cmd` 所在目录查找 `node_modules/@deepseek-ai/dsh/lib/bin.js`，仅临时运行 npx 可能无法满足这个目录结构。默认 [harness.yml](harness.yml) 使用 `qwen-token-plan-individual-cn` 下的 `qwen3.8-flash`，强度 `high`。拥有其他供应商的密钥不代表能调用这个模型。若无对应权限，先在 Harness 中确认能使用的供应商与模型，按本机配置调整默认补丁。使用模型覆盖还需要匹配 `v3.py` 的可选项及相关 YAML。不要把凭证写入仓库。
+4.2.0 会从 `dsh.cmd` 所在目录查找 `node_modules/@deepseek-ai/dsh/lib/bin.js`，仅临时运行 npx 可能无法满足这个目录结构。默认 [harness.yml](harness.yml) 使用 `qwen-token-plan-individual-cn` 下的 `qwen3.8-flash`，强度 `high`。拥有其他供应商的密钥不代表能调用这个模型。若无对应权限，先在 Harness 中确认能使用的供应商与模型，按本机配置调整默认补丁。使用模型覆盖还需要匹配 `v3.py` 的可选项及相关 YAML。不要把凭证写入仓库。
 
 修改 PATH 后请重启调度服务。**验收时分清三种状态**。
 
@@ -77,7 +97,7 @@ tailscale serve --bg --https=443 --set-path=/monitor http://127.0.0.1:18797/moni
 
 选择 Bearer 模式时，在安全密钥框填本机 `token.txt` 的内容。若客户端要求完整请求头，格式为 `Authorization: Bearer <令牌>`，不要重复添加 Bearer。监控页使用的 `viewer.txt` 无法派单。不要把令牌写进提示词、空间网页、链接、截图或公开仓库。没有安全凭证入口时停止配置。
 
-确认实际返回 `health.version = 4.1.1` 和 23 个工具。全新数据库的 `recent` 为空很正常。若近期有测试单，请确认编号与本机一致。服务使用同一个派单令牌，空间名称不会隔离任务数据或权限，请勿让不受信任的人共用。
+确认实际返回 `health.version = 4.2.0` 和 23 个工具。全新数据库的 `recent` 为空很正常。若近期有测试单，请确认编号与本机一致。服务使用同一个派单令牌，空间名称不会隔离任务数据或权限，请勿让不受信任的人共用。
 
 ### 5. 创建或接入自己的 Muse 空间
 
@@ -105,7 +125,7 @@ tailscale serve --bg --https=443 --set-path=/monitor http://127.0.0.1:18797/moni
 
 首次部署时，完成 Setup.cmd 后可运行 Configure.cmd 查看 CLI、Python 模块和 Edge 检测结果，交互配置端口与可选 Tailscale 域名。它不会自动修改网络、开放公网或登录账号。已经运行过的实例请按原配置维护。
 
-## 4.1.1 使用路线
+## 4.2.0 使用路线
 
 本机可在控制台点「新任务」。单个任务可指定执行器，自动分配会按任务关键词、CLI 可见性、worker 状态及队列长度推荐模型和强度。不会推算套餐余额。「接力」在所选任务的原副本继续工作。「项目备忘」会写入本地数据库，后续同目录任务会将备忘传给执行模型。切勿填写密钥或个人敏感信息。监控网页只读，桌面控制台可派单、验收或取消。
 
@@ -127,17 +147,17 @@ browser_check 可选 steps，限 6 步。示例为 [{"action":"fill","selector":
 
 ### 备份与迁移
 
-执行前先确保队列及协作组空闲，停止派单，不要修改工作区。备份包含数据库、项目备忘和工作文件，存入私人目录，独立保管。密钥配置不随迁移，审批单不恢复。只从自己信任的备份恢复到尚未启动过的干净 4.1.1 安装，先运行 Setup.cmd，恢复前不要启动服务。默认拒绝覆盖已有数据库及目录。失败的备份不要用于恢复。
+执行前先确保队列及协作组空闲，停止派单，不要修改工作区。备份包含数据库、项目备忘和工作文件，存入私人目录，独立保管。密钥配置不随迁移，审批单不恢复。只从自己信任的备份恢复到尚未启动过的干净 4.2.0 安装，先运行 Setup.cmd，恢复前不要启动服务。默认拒绝覆盖已有数据库及目录。失败的备份不要用于恢复。
 
     venv\Scripts\python.exe -B backup.py backup "D:\Private\dispatch-save"
     venv\Scripts\python.exe -B backup.py restore "D:\Private\dispatch-save"
 
 ### Muse 连接测试提示词
 
-> 刷新 MuseDispatch，先只查 health、catalog、recent、workflow_status，核对 4.1.1 和 23 个工具。普通派单先 route 再 submit。同项目接力先查 project_memory 和 project_history。用户指定双版本并允许两方共享素材时，单文件用 collaborate，记录 flow_id，用 workflow_status 和子任务实际证据汇报。超时不盲目重派。浏览器核验按实际页面提供 steps。只有产物与需求验收通过后才对最终单执行 task_review。现在只检查连接，不派单。
+> 刷新 MuseDispatch，先只查 health、catalog、recent、workflow_status，核对 4.2.0 和 23 个工具。普通派单先 route 再 submit。同项目接力先查 project_memory 和 project_history。用户指定双版本并允许两方共享素材时，单文件用 collaborate，记录 flow_id，用 workflow_status 和子任务实际证据汇报。超时不盲目重派。浏览器核验按实际页面提供 steps。只有产物与需求验收通过后才对最终单执行 task_review。现在只检查连接，不派单。
 
 
-## 桌面与插件 4.1.1
+## 桌面与插件 4.2.0
 
 先查 plugin_catalog。使用已结束、当前空闲的任务编号。仅在用户明确要求时调用以下工具。
 

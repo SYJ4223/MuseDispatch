@@ -8,18 +8,21 @@ MuseDispatch 是一个运行在 Windows 上的本地任务调度器。**你可�
 
 **Windows x64 · 23 个 MCP 工具 · SQLite 任务记录 · 可选 Tailscale 私网接入**
 
-## 第一次使用
+## 三步部署
 
-**[下载安装源码](https://github.com/SYJ4223/MuseDispatch/releases/tag/v4.1.1) · [从零安装、接入 Muse 空间和排错](GUIDE.md)**
+**[下载 Windows 源码 ZIP](https://github.com/SYJ4223/MuseDispatch/archive/refs/tags/v4.2.0.zip) · [安装、登录和排错教程](GUIDE.md)**
 
-| 目标 | 操作 | 怎么知道成功了 |
+| 步骤 | 你要做什么 | 程序会做什么 |
 | --- | --- | --- |
-| 在电脑上启动 | 解压源码，依次运行 `Setup.cmd`、`Configure.cmd`、`Start.cmd` | 本机 `check.py` 输出 `auth+tools OK` |
-| 让执行器工作 | 在自己的电脑上安装并登录需要的 CLI | 分别指定执行器，实际收到 `MUSE_OK` |
-| 用 Muse 远程连接 | 电脑和 Muse 分别加入同一 Tailscale 私网，配置自定义 MCP 连接器 | 在 Muse 聊天中调到这台电脑上的 `health` 和 `recent` |
-| 在自己创建的空间派单 | 让空间使用已配置的连接器，并发起测试 | 空间和本机看到同一任务编号，能查回真实结果 |
+| 1 · 电脑安装 | 完整解压到个人目录，双击 `Install.cmd` | 检查 Python，安装项目依赖，运行自测，打开连接助手并识别执行器 |
+| 2 · 接入私网 | 在电脑和 Muse 分别登录同一 Tailscale 网络，点「一键连接 Tailscale 私网」 | 检查域名和端口，新增路由前请你确认，验证本机和私网 /mcp |
+| 3 · 连接 Muse | 点「复制 Muse 提示词」，发给 Muse。在可信的 Bearer 密钥框填入本机 token.txt 的内容 | 提示词带有本机私网地址，要求 Muse 验证工具并接入你创建的空间 |
 
-只用桌面控制台时，完成前两步即可。**其他人下载项目后需要使用自己的设备、账号和密钥。** 分享空间不会自动授予对方连接器权限。工具列表可见、worker 在线都不能证明模型能接单。
+只想在电脑上用，选「启动本机模式」再打开控制台。以后双击 Connect.cmd 重开助手，Start.cmd 直接开控制台。
+
+首次安装需联网。Codex 和 DeepSeek Harness 需要另行安装、登录并具备模型权限。私网模式需要可用的 Tailscale 连接和 Muse 自定义连接器。服务自检不会派单，两个 worker 在线也不能证明模型可用。请在目标空间查回一条本机真实任务，确认连接生效。
+
+**已有版本请先备份并使用新目录。** 旧实例占用 /mcp 时向导会停止，不会接管现有路由。详见 [升级与迁移](GUIDE.md#升级与迁移)。
 
 ## 先看一个例子
 
@@ -49,7 +52,7 @@ flowchart TD
 | 查看或修改源码 | 下载本仓库，按下方源码方式运行 |
 | 给已有调度器配套使用 Codex Skill | 使用 [skills/muse-dispatch](skills/muse-dispatch/SKILL.md)，或下载 Release 中的 Skill 压缩包 |
 
-### 从源码运行
+### 手动安装（已用 Install.cmd 时跳过）
 
 准备 Windows x64、Python 3.12（含 Tk 和 pip）。在仓库根目录打开 PowerShell，依次执行以下命令。首次安装依赖需要联网。
 

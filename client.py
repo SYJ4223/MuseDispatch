@@ -2,7 +2,9 @@ from pathlib import Path
 import sys,json,ssl,urllib.request,urllib.error
 BASE=Path(__file__).resolve().parent
 from settings import LOCAL,REMOTE,PORT
-opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self,*args,**kwargs):return None
+opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
 def call(method,params,url=LOCAL,auth=True):
     headers={'Content-Type':'application/json','Accept':'application/json, text/event-stream'}
     if not url:raise ValueError('configure host.txt before remote checks')
@@ -14,6 +16,8 @@ def call(method,params,url=LOCAL,auth=True):
     return data['result']
 def tool(name,**kw):
     r=call('tools/call',{'name':name,'arguments':kw})
+    return unpack(r)
+def unpack(r):
     if r.get('isError'): raise ValueError(r['content'][0]['text'])
     if 'structuredContent' in r: return r['structuredContent']
     return json.loads(r['content'][0]['text'])
