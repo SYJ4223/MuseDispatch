@@ -29,8 +29,8 @@ def toolbar(root,selected):
         text.pack(expand=True,fill='both')
         text.insert('1.0',json.dumps(data,indent=2,ensure_ascii=False))
         text.config(state='disabled')
-    def compose(parent=''):
-        w=window('续做 · '+parent if parent else '新任务','610x435')
+    def compose(parent='',resume=None):
+        w=window('续做 · '+parent if parent else ('补充并续做' if resume else '新任务'),'670x565')
         f=ttk.Frame(w,padding=18)
         f.pack(fill='both',expand=True)
         agent=tk.StringVar(value='自动分配')
@@ -56,19 +56,55 @@ def toolbar(root,selected):
         ttk.Label(limits,text='计划调用上限').pack(side='left')
         ttk.Spinbox(limits,from_=3,to=8,textvariable=budget,width=4).pack(side='left',padx=7)
         ttk.Checkbutton(limits,text='允许失败后换执行器',variable=failover).pack(side='left')
+        project=ttk.Frame(f)
+        sources={}
+        info=tk.StringVar(value='空白项目')
+        def choose(local):
+            if local:
+                from tkinter import filedialog
+                from panel import snapshot
+                paths=filedialog.askopenfilenames(parent=w,title='选择要复制的文件，可多选')
+                if not paths:return
+                jid=snapshot(paths)
+            else:
+                jid=current()
+            listing=tool('artifacts',job_id=jid)
+            names=[x['name'] for x in listing['files']]
+            if not names or listing['truncated']:raise ValueError('项目为空或超过 100 个文件，请改用选择文件')
+            if not local and not messagebox.askyesno('确认使用副本',f'复制 {jid} 的 {len(names)} 个文件供本计划使用？',parent=w):return
+            sources.clear()
+            sources[jid]=names
+            info.set(f'副本 · {len(names)} 个文件')
+        ttk.Button(project,text='选择文件',command=safe(lambda:choose(True))).pack(side='left')
+        ttk.Button(project,text='使用任务列表选中的项目',command=safe(lambda:choose(False))).pack(side='left')
+        ttk.Button(project,text='清除选择',command=lambda:(sources.clear(),info.set('未选新文件'))).pack(side='left')
+        ttk.Label(project,textvariable=info).pack(side='left')
+        if resume:
+            task.insert('1.0',resume['brief'])
+            ttk.Label(f,text=resume['reason'],wraplength=585,foreground='#995500').pack(anchor='w')
+            info.set('沿用计划成果')
+            budget.set(resume['budget'])
+            minute.set(resume['minutes'])
         def mode_changed(*_):
             dest.pack_forget()
             limits.pack_forget()
+            project.pack_forget()
             if agent.get()=='双方案协作':dest.pack(fill='x',pady=7)
-            if agent.get()=='自动拆解':limits.pack(fill='x',pady=7)
+            if agent.get()=='自动拆解':
+                limits.pack(fill='x',pady=7)
+                project.pack(fill='x')
         agent.trace_add('write',mode_changed)
         ttk.Label(f,wraplength=530,text='双方案协作最多调用 4 单。自动拆解计入规划、汇总和接管调用，每单限 5–30 分钟。请勿提交凭据或要求对外操作。').pack(anchor='w',pady=10)
+        if resume:
+            agent.set('自动拆解')
+            row.winfo_children()[0].configure(state='disabled')
         request='desk-'+uuid.uuid4().hex
         def submit():
             args=dict(task=task.get('1.0','end').strip(),request_id=request,timeout_minutes=minute.get())
             if not args['task']:raise ValueError('请填写需求')
             if agent.get()=='自动拆解':
                 result=tool('plan_submit',task=args['task'],request_id=request,
+                            sources=sources or None,resume_from=resume['id'] if resume else '',
                             max_calls=budget.get(),minutes_per_call=minute.get(),failover=failover.get())
             elif agent.get()=='双方案协作':
                 result=tool('collaborate',**args,output_file=output.get().strip())
@@ -78,6 +114,10 @@ def toolbar(root,selected):
                     args.update({k:r[k] for k in ['agent','model','effort']})
                 else:args['agent']='codex' if agent.get()=='Codex' else 'deepseek'
                 result=tool('submit',**args,follow_up=parent)
+            if result.get('stage')=='blocked':
+                messagebox.showwarning('需要补充',result['reason']+' 请到拆解计划中选择补充并续做。',parent=w)
+                w.destroy()
+                return
             w.destroy()
             messagebox.showinfo('已提交',result['id'],parent=root)
         ttk.Button(f,text='提交任务',command=safe(submit)).pack(anchor='e')
@@ -149,6 +189,27 @@ def toolbar(root,selected):
             if cancel and not messagebox.askyesno('取消计划','停止新增步骤及正在运行的子任务？',parent=w):return
             report('计划详情',tool('plan_cancel' if cancel else 'plan_status',plan_id=selected[0]))
         ttk.Button(w,text='查看详情',command=safe(lambda:action(False))).pack(side='left',pady=8)
+        def selected_plan():
+            if not table.selection():raise ValueError('请选择计划')
+            return tool('plan_status',plan_id=table.selection()[0])
+        def resume_plan():
+            data=selected_plan()
+            if data.get('continued_by'):raise ValueError('已续做，见 '+data['continued_by'])
+            if data['stage']!='blocked':raise ValueError('请选择受阻计划')
+            w.destroy()
+            compose(resume=data)
+        def deliver():
+            from settings import ROOT
+            import re
+            data=selected_plan()
+            if not data.get('artifacts',{}).get('files'):raise ValueError('尚无汇总文件')
+            project=tool('status',job_id=data['jobs']['final']['id'])['project']
+            path=ROOT/project
+            if not re.fullmatch('[a-f0-9]{32}',project) or not path.is_dir() or path.resolve()!=path or path.is_junction():raise ValueError('目录无效')
+            os.startfile(str(path))
+        ttk.Button(w,text='补充并续做',command=safe(resume_plan)).pack(side='left')
+        ttk.Button(w,text='打开成果目录',command=safe(deliver)).pack(side='left')
+        ttk.Button(w,text='刷新',command=safe(lambda:(w.destroy(),plans()))).pack(side='left')
         ttk.Button(w,text='停止计划',command=safe(lambda:action(True))).pack(side='right',pady=8)
     def files():
         jid=current()

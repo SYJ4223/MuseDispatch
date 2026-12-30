@@ -66,12 +66,43 @@ with tempfile.TemporaryDirectory(dir=e.BASE) as d:
             assert f.read(parent,'report.txt',False)[2].startswith('attachment;')
             rejected(lambda:f.read(parent,'../report.txt',False),ValueError)
             rejected(lambda:f.read(parent,'token.txt',False),ValueError)
+        with patch.object(e,'capabilities',return_value=caps):
+            stopped=plans.plan_submit('html可以打开','ask-first')
+            assert stopped['stage']=='blocked' and not stopped['jobs']
+            args=dict(task='修复网页',request_id='resume-test',resume_from=stopped['id'],sources={parent:['report.txt']})
+            key=plans.plan_submit(**args)['id']
+            assert plans.plan_submit(**args)['id']==key
+            rejected(lambda:plans.plan_submit(**dict(args,request_id='second-try')),ValueError)
+            plans.tick()
+            finish('outline','["写网页","检查网页"]')
+            plans.tick()
+            plans.tick()
+            work=Path(e.status(key+'-step1')['workspace'])
+            assert (work/'inputs'/parent/'report.txt').read_text()=='artifact test'
+            (work/'index.html').write_text('hello')
+            finish('step1','ready')
+            plans.tick()
+            assert Path(e.status(key+'-step2')['workspace'])==work
+            finish('step2','need input','blocked')
+            plans.tick()
+            key=plans.plan_submit('补充检查网页','resume-last',resume_from=key)['id']
+            plans.tick()
+            with closing(e.db()) as c:
+                assert '检查网页' in c.execute('select task from jobs where id=?',(key+'-step1',)).fetchone()[0]
+            assert Path(e.status(key+'-step1')['workspace'])==work
+            finish('step1','verified')
+            plans.tick()
+            finish('final','verified')
+            plans.tick()
+            assert any(x['name']=='index.html' for x in plans.plan_status(key)['artifacts']['files'])
+            assert not (root/'index.html').exists()
+            assert not plans.needs_input('新建一个可打开的 HTML')
     new=Path(d)/'new'
     new.mkdir()
     with patch.multiple(m,BASE=new,ROOT=new/'workspaces'),patch.object(wizard,'local_port',return_value=18895):
         m.import_previous(base,ws)
         with closing(sqlite3.connect(new/'queue.sqlite')) as copy:
-            assert copy.execute('select count(*) from jobs').fetchone()[0]==4
+            assert copy.execute('select count(*) from jobs').fetchone()[0]==9
         assert (new/'workspaces'/project/'report.txt').read_text()=='artifact test'
         rejected(lambda:m.import_previous(base,ws),ValueError)
 

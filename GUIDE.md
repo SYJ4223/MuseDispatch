@@ -1,4 +1,4 @@
-# MuseDispatch 6.1.0 · Windows x64
+# MuseDispatch 6.2.0 · Windows x64
 
 ## 首次配置向导
 
@@ -10,13 +10,13 @@
 
 ## 推荐安装方式
 
-从 [v6.1.0 发布页](https://github.com/SYJ4223/MuseDispatch/releases/tag/v6.1.0) 下载 Setup.exe 和校验文件。安装程序未签名，先用 PowerShell 的 Get-FileHash 核对 SHA-256。首次安装联网下载依赖，缺少 Python 时通过 winget 尝试安装 Python 3.12。选择当前用户独享的新目录，安装完成自动打开助手并尝试添加桌面快捷方式。安装失败时检查目录中的 install.log。已安装旧版的用户请保留原目录，避免重复占用私网路由。
+从 [v6.2.0 发布页](https://github.com/SYJ4223/MuseDispatch/releases/tag/v6.2.0) 下载 Setup.exe 和校验文件。安装程序未签名，先用 PowerShell 的 Get-FileHash 核对 SHA-256。首次安装联网下载依赖，缺少 Python 时通过 winget 尝试安装 Python 3.12。选择当前用户独享的新目录，安装完成自动打开助手并尝试添加桌面快捷方式。安装失败时检查目录中的 install.log。已安装旧版的用户请保留原目录，避免重复占用私网路由。
 
 1. 选择「配置与安装指引」。只装一个执行器时选择对应的单执行器模式。选择已获授权的模型，Codex 沿用 CLI 登录。可选密钥仅适用于内置的千问 Token Plan 中国区个人版提供商，Windows 按当前用户加密保存。仅在 Harness 任务进程中注入，子进程可能继承。不要把密钥发到对话或放进项目。勾选清除后保存可移除本地副本。
 2. 仅电脑使用选「启动本机模式」。要连接 Muse 请直接选私网。若组件安装后仍显示缺失，请重启连接助手和调度服务以刷新 PATH。「诊断与恢复」检查端口和工作线程，尝试恢复缺失的本机服务或已开启的守护。不会强行关闭占用端口的程序。
 3. 点击「真实接单测试」并确认，每个已选且已检测到的执行器提交一条随机短回复任务，可能产生费用。仅在返回内容精确匹配时通过。两条工作线程在线只表示调度循环运行，实际可派给谁请查看 health.enabled。切换执行器后请重新生成 Muse 提示词。
 4. 托盘双击打开助手，右键打开监控或无人值守面板。关闭助手保留图标，退出托盘保留服务。无人值守默认关闭。手动卸载前请关闭无人值守、等待任务结束，退出托盘和本安装的服务并备份数据。
-5. 从源码构建安装器时，将本目录以 MuseDispatch 为顶层打包为相邻 Release 文件夹内的 MuseDispatch-6.1.0-source.zip，在项目目录运行 Build.ps1。
+5. 从源码构建安装器时，将本目录以 MuseDispatch 为顶层打包为相邻 Release 文件夹内的 MuseDispatch-6.2.0-source.zip，在项目目录运行 Build.ps1。
 
 ## 源码包安装
 
@@ -24,7 +24,7 @@
 
 ## 三步部署
 
-1. **电脑安装**。下载 [v6.1.0 源码 ZIP](https://github.com/SYJ4223/MuseDispatch/archive/refs/tags/v6.1.0.zip)，解压到个人独享、可写的新目录。双击 Install.cmd，等待安装和自检完成。推荐 Python 3.12（含 Tk、pip）。如果找不到 Python 且本机有 winget，安装脚本会询问是否为当前用户安装 Python。没有 winget 或安装失败时按下文手动准备 Python 后重试。安装依赖需要联网。
+1. **电脑安装**。下载 [v6.2.0 源码 ZIP](https://github.com/SYJ4223/MuseDispatch/archive/refs/tags/v6.2.0.zip)，解压到个人独享、可写的新目录。双击 Install.cmd，等待安装和自检完成。推荐 Python 3.12（含 Tk、pip）。如果找不到 Python 且本机有 winget，安装脚本会询问是否为当前用户安装 Python。没有 winget 或安装失败时按下文手动准备 Python 后重试。安装依赖需要联网。
 2. **选择连接方式**。在电脑和 Muse 分别登录同一个 Tailscale 私网，点击「一键连接 Tailscale 私网」。助手自动尝试从 18797 起选择空闲端口，读取设备域名，检测 443 下的 /mcp。已有配置匹配时复用，否则显示待添加的路由，需本机确认。只使用本地桌面时点「启动本机模式」，跳过第三步。
 3. **发给 Muse**。私网验证通过后，点「复制 Muse 提示词」，在 Muse 中发送。按「定位密钥文件」找到 token.txt，用文本编辑器在本机打开，只把内容填入可信的 Bearer 凭证框。请勿在聊天、网页源码或截图中展示密钥。按提示给空间取名，已有空间也可指定。务必在目标空间查回本机的真实任务编号。
 
@@ -60,7 +60,7 @@
 
 ### 1. 安装并启动本机服务
 
-1. 下载 [v6.1.0 源码 ZIP](https://github.com/SYJ4223/MuseDispatch/archive/refs/tags/v6.1.0.zip)，解压到个人可写的新目录。在包含 `Setup.cmd` 的文件夹打开 PowerShell。请勿直接在 ZIP 中运行。
+1. 下载 [v6.2.0 源码 ZIP](https://github.com/SYJ4223/MuseDispatch/archive/refs/tags/v6.2.0.zip)，解压到个人可写的新目录。在包含 `Setup.cmd` 的文件夹打开 PowerShell。请勿直接在 ZIP 中运行。
 2. 准备 Windows x64 和 [Python 3.12](https://www.python.org/downloads/windows/)（含 Tk 和 pip）。运行下面两行，确认第一行显示 3.12.x，第二行最后显示 `Ready`。首次安装需要联网。
 
 ```powershell
@@ -90,10 +90,10 @@ python -c "import sys, tkinter, pip; print(sys.version)"
 
 | 执行器 | 准备工作 | PowerShell 检查 |
 | --- | --- | --- |
-| [Codex CLI](https://developers.openai.com/codex/cli/) | 安装 Windows 版本，启动 Codex 并用自己的账号登录。6.1.0 调用原生 exe，需要支持项目使用的沙箱和命令行参数。 | `Get-Command codex.exe` |
+| [Codex CLI](https://developers.openai.com/codex/cli/) | 安装 Windows 版本，启动 Codex 并用自己的账号登录。6.2.0 调用原生 exe，需要支持项目使用的沙箱和命令行参数。 | `Get-Command codex.exe` |
 | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) | 安装 Node.js 和 [dsh](https://www.npmjs.com/package/@deepseek-ai/dsh)。可用 `npm install -g @deepseek-ai/dsh` 安装，再通过 `dsh.cmd web` 打开其本地界面配置供应商凭证。 | `Get-Command node.exe,dsh.cmd` |
 
-6.1.0 会从 `dsh.cmd` 所在目录查找 `node_modules/@deepseek-ai/dsh/lib/bin.js`，仅临时运行 npx 可能无法满足这个目录结构。默认 [harness.yml](harness.yml) 使用 `qwen-token-plan-individual-cn` 下的 `qwen3.8-flash`，强度 `high`。拥有其他供应商的密钥不代表能调用这个模型。若无对应权限，先在 Harness 中确认能使用的供应商与模型，按本机配置调整默认补丁。使用模型覆盖还需要匹配 `v3.py` 的可选项及相关 YAML。不要把凭证写入仓库。
+6.2.0 会从 `dsh.cmd` 所在目录查找 `node_modules/@deepseek-ai/dsh/lib/bin.js`，仅临时运行 npx 可能无法满足这个目录结构。默认 [harness.yml](harness.yml) 使用 `qwen-token-plan-individual-cn` 下的 `qwen3.8-flash`，强度 `high`。拥有其他供应商的密钥不代表能调用这个模型。若无对应权限，先在 Harness 中确认能使用的供应商与模型，按本机配置调整默认补丁。使用模型覆盖还需要匹配 `v3.py` 的可选项及相关 YAML。不要把凭证写入仓库。
 
 修改 PATH 后请重启调度服务。**验收时分清三种状态**。
 
@@ -129,7 +129,7 @@ tailscale serve --bg --https=443 --set-path=/monitor http://127.0.0.1:18797/moni
 
 选择 Bearer 模式时，在安全密钥框填本机 `token.txt` 的内容。若客户端要求完整请求头，格式为 `Authorization: Bearer <令牌>`，不要重复添加 Bearer。监控页使用的 `viewer.txt` 无法派单。不要把令牌写进提示词、空间网页、链接、截图或公开仓库。没有安全凭证入口时停止配置。
 
-确认实际返回 `health.version = 6.1.0` 和 27 个工具。全新数据库的 `recent` 为空很正常。若近期有测试单，请确认编号与本机一致。服务使用同一个派单令牌，空间名称不会隔离任务数据或权限，请勿让不受信任的人共用。
+确认实际返回 `health.version = 6.2.0` 和 27 个工具。全新数据库的 `recent` 为空很正常。若近期有测试单，请确认编号与本机一致。服务使用同一个派单令牌，空间名称不会隔离任务数据或权限，请勿让不受信任的人共用。
 
 ### 5. 创建或接入自己的 Muse 空间
 
@@ -157,7 +157,7 @@ tailscale serve --bg --https=443 --set-path=/monitor http://127.0.0.1:18797/moni
 
 首次部署时，完成 Setup.cmd 后可运行 Configure.cmd 查看 CLI、Python 模块和 Edge 检测结果，交互配置端口与可选 Tailscale 域名。它不会自动修改网络、开放公网或登录账号。已经运行过的实例请按原配置维护。
 
-## 6.1.0 使用路线
+## 6.2.0 使用路线
 
 本机可在控制台点「新任务」。单个任务可指定执行器，自动分配会按任务关键词、CLI 可见性、worker 状态及队列长度推荐模型和强度。不会推算套餐余额。「接力」在所选任务的原副本继续工作。「项目备忘」会写入本地数据库，后续同目录任务会将备忘传给执行模型。切勿填写密钥或个人敏感信息。监控网页只读，桌面控制台可派单、验收或取消。
 
@@ -179,17 +179,17 @@ browser_check 可选 steps，限 6 步。示例为 [{"action":"fill","selector":
 
 ### 备份与迁移
 
-执行前先确保队列及协作组空闲，停止派单，不要修改工作区。备份包含数据库、项目备忘和工作文件，存入私人目录，独立保管。密钥配置不随迁移，审批单不恢复。只从自己信任的备份恢复到尚未启动过的干净 6.1.0 安装，先运行 Setup.cmd，恢复前不要启动服务。默认拒绝覆盖已有数据库及目录。失败的备份不要用于恢复。
+执行前先确保队列及协作组空闲，停止派单，不要修改工作区。备份包含数据库、项目备忘和工作文件，存入私人目录，独立保管。密钥配置不随迁移，审批单不恢复。只从自己信任的备份恢复到尚未启动过的干净 6.2.0 安装，先运行 Setup.cmd，恢复前不要启动服务。默认拒绝覆盖已有数据库及目录。失败的备份不要用于恢复。
 
     venv\Scripts\python.exe -B backup.py backup "D:\Private\dispatch-save"
     venv\Scripts\python.exe -B backup.py restore "D:\Private\dispatch-save"
 
 ### Muse 连接测试提示词
 
-> 刷新 MuseDispatch，先只查 health、catalog、recent、workflow_status，核对 6.1.0 和 27 个工具。普通派单先 route 再 submit。同项目接力先查 project_memory 和 project_history。用户指定双版本并允许两方共享素材时，单文件用 collaborate，记录 flow_id，用 workflow_status 和子任务实际证据汇报。超时不盲目重派。浏览器核验按实际页面提供 steps。只有产物与需求验收通过后才对最终单执行 task_review。现在只检查连接，不派单。
+> 刷新 MuseDispatch，先只查 health、catalog、recent、workflow_status，核对 6.2.0 和 27 个工具。普通派单先 route 再 submit。同项目接力先查 project_memory 和 project_history。用户指定双版本并允许两方共享素材时，单文件用 collaborate，记录 flow_id，用 workflow_status 和子任务实际证据汇报。超时不盲目重派。浏览器核验按实际页面提供 steps。只有产物与需求验收通过后才对最终单执行 task_review。现在只检查连接，不派单。
 
 
-## 桌面与插件 6.1.0
+## 桌面与插件 6.2.0
 
 先查 plugin_catalog。使用已结束、当前空闲的任务编号。仅在用户明确要求时调用以下工具。
 
@@ -204,3 +204,12 @@ browser_check 可选 steps，限 6 步。示例为 [{"action":"fill","selector":
 ## 本机监控快捷入口
 
 运行 Connect.cmd，首次先启动本机模式或连接私网。点击「打开本机监控」自动进入，30 秒内仅最近一次链接有效。刷新或锁定后需要重新进入。点击「复制查看码」可手动登录，请勿分享剪贴板内容。「保存名称」仅改变监控页标题，刷新后可见，留空恢复默认。
+
+
+## 6.2 计划接力
+
+新任务选「自动拆解」。从零开始时写清要生成的内容。修改现有项目时可选文件，或先在任务列表选一条已结束的任务，再使用该项目的副本。仅复制允许的格式，最多 100 个文件、64 MiB。每个计划的执行和汇总步骤共用工作区。
+
+含糊的网页打开请求会提示补充。进入「拆解计划 → 补充并续做」，写明完整目标并按需补文件。续做使用新预算、跳过已完成步骤，原计划保留。改变目标请另建计划。汇总结束后点「打开成果目录」，核实内容后再验收。
+
+MCP 使用 plan_submit 的 sources 指定已结束任务编号和相对文件名列表。用 plan_status 查看 reason、continued_by 和汇总后的 artifacts。仅经用户同意后用新 request_id、完整 task 和 resume_from（受阻计划编号）续做。若没有新输入文件，沿用已有工作副本；补文件时将现有成果及新文件复制到新目录的 inputs 下。不要重复提交。

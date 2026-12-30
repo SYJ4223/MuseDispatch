@@ -5,7 +5,7 @@ from tkinter.scrolledtext import ScrolledText
 from contextlib import closing
 
 root=tk.Tk()
-root.title('MuseDispatch 6.1.0 控制台')
+root.title('MuseDispatch 6.2.0 控制台')
 root.geometry('1160x790')
 root.minsize(960,520)
 root.configure(bg='#f4f7fa')
@@ -13,7 +13,7 @@ font=('Microsoft YaHei UI',10)
 root.option_add('*Font',font)
 top=tk.Frame(root,bg='#163447',padx=21,pady=14)
 top.pack(fill='x')
-tk.Label(top,text='MuseDispatch   /   调度台 6.1.0',font=(font[0],15,'bold'),bg='#163447',fg='white').pack(side='left')
+tk.Label(top,text='MuseDispatch   /   调度台 6.2.0',font=(font[0],15,'bold'),bg='#163447',fg='white').pack(side='left')
 state=tk.Label(top,bg='#163447',fg='#abe6de')
 state.pack(side='right')
 style=ttk.Style()
