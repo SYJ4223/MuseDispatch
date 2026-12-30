@@ -1,4 +1,4 @@
 interface:
-  display_name: "勺子总部 · MuseDispatch"
-  short_description: "在 MuseDispatch 中查询真实进度、分派双智能体任务并验收成果"
+  display_name: "MuseDispatch"
+  short_description: "为你创建的 Muse 空间分派任务、查询进度和验收成果"
   default_prompt: "使用 $muse-dispatch 检查调度服务与最近任务，按实际记录汇报，不派新单。"

@@ -1,9 +1,11 @@
 ---
 name: muse-dispatch
-description: 用于勺子总部和 MuseDispatch 的任务派发、双 Agent 接力、状态核实、超时续做与成果验收。仅在需要操作或排查该调度器时使用，普通对话及一般开发任务不自动派单。
+description: 通过 MuseDispatch 为用户自行创建的 Muse 空间或本机控制台提供任务派发、双 Agent 接力、状态核实、超时续做与成果验收。仅在需要操作或排查该调度器时使用，普通对话及一般开发任务不自动派单。
 ---
 
-# 勺子总部调度
+# MuseDispatch 任务调度
+
+使用用户自己创建或选定的 Muse 空间，沿用用户设置的空间名和助手名。不要假定存在固定的空间或角色。没有使用 Muse 时，直接通过本机调度器工作。
 
 优先调用已授权的 MuseDispatch MCP。没有连接器时，可在用户指定的 Windows 项目根目录运行 venv\Scripts\python.exe -B -X utf8 check.py 核对本机服务。不要读出或发送 token.txt、viewer.txt。若服务不可达，报告失败环节，不虚构执行记录。不要从执行器内递归派单。
 

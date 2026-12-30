@@ -1,6 +1,6 @@
-# 勺子总部 · MuseDispatch 4.1（Windows 源码包）
+# MuseDispatch 4.1.1（Windows 源码包）
 
-包括调度服务、23 个 MCP 工具、网页与桌面监控、本机授权面板、命令行、模型配置、离线测试和配套 Skill。Muse 中创建的总部空间、模型账号、授权码、历史数据库及用户工作目录均不随包分发。
+包括调度服务、23 个 MCP 工具、网页与桌面监控、本机授权面板、命令行、模型配置、离线测试和配套 Skill。请在 Muse 中自行创建并命名空间，或使用已有空间。模型账号、授权码、历史数据库及用户工作目录均不随包分发。
 
 ## 新电脑部署（源码版）
 
@@ -21,13 +21,19 @@
 
 连接器填 https://machine.tailnet.ts.net/mcp ，通过密钥字段配置 Bearer。只读网页使用同域 /monitor。令牌与查看码分开保管，禁止写入链接和聊天。所有持有派单密钥者都能读取任务结果、启动模型并消耗额度，仅授权可信设备。若私网不通，检查 DNS、Tailnet 访问规则和 Serve 路由。
 
-## 安装 Skill 与接入 Muse
+## 接入自己创建的 Muse 空间
+
+先在 Muse 创建空间并取名。为该空间的助手配置可访问的 MuseDispatch MCP 连接器，使用上节的地址和密钥。空间名只用于你在 Muse 里组织工作，无需修改本机配置。可以向助手发送以下指令。
+
+> 这里是我创建的 Muse 空间。请通过 MuseDispatch 查询 health 和 catalog，告诉我能使用哪些执行器。先不要派单。后续只有在我明确要求时才提交任务，并用任务编号跟踪结果。
+
+## 可选的 Codex Skill
 
 将 skills/muse-dispatch 整个文件夹放入当前用户 .codex/skills 后新开会话，输入 $muse-dispatch 查询调度器状态。Skill 提供工作流程，需另配 MCP 或已有本机服务。
 
 首次部署时，完成 Setup.cmd 后可运行 Configure.cmd 查看 CLI、Python 模块和 Edge 检测结果，交互配置端口与可选 Tailscale 域名。它不会自动修改网络、开放公网或登录账号。已经运行过的实例请按原配置维护。
 
-## 4.1 使用路线
+## 4.1.1 使用路线
 
 本机可在控制台点「新任务」。单个任务可指定执行器，自动分配会按任务关键词、CLI 可见性、worker 状态及队列长度推荐模型和强度。不会推算套餐余额。「接力」在所选任务的原副本继续工作。「项目备忘」会写入本地数据库，后续同目录任务会将备忘传给执行模型。切勿填写密钥或个人敏感信息。监控网页只读，桌面控制台可派单、验收或取消。
 
@@ -49,17 +55,17 @@ browser_check 可选 steps，限 6 步。示例为 [{"action":"fill","selector":
 
 ### 备份与迁移
 
-执行前先确保队列及协作组空闲，停止派单，不要修改工作区。备份包含数据库、项目备忘和工作文件，存入私人目录，独立保管。密钥配置不随迁移，审批单不恢复。只从自己信任的备份恢复到尚未启动过的干净 4.1 安装，先运行 Setup.cmd，恢复前不要启动服务。默认拒绝覆盖已有数据库及目录。失败的备份不要用于恢复。
+执行前先确保队列及协作组空闲，停止派单，不要修改工作区。备份包含数据库、项目备忘和工作文件，存入私人目录，独立保管。密钥配置不随迁移，审批单不恢复。只从自己信任的备份恢复到尚未启动过的干净 4.1.1 安装，先运行 Setup.cmd，恢复前不要启动服务。默认拒绝覆盖已有数据库及目录。失败的备份不要用于恢复。
 
     venv\Scripts\python.exe -B backup.py backup "D:\Private\dispatch-save"
     venv\Scripts\python.exe -B backup.py restore "D:\Private\dispatch-save"
 
 ### Muse 连接测试提示词
 
-> 刷新 MuseDispatch，先只查 health、catalog、recent、workflow_status，核对 4.1 和 23 个工具。普通派单先 route 再 submit。同项目接力先查 project_memory 和 project_history。用户指定双版本并允许两方共享素材时，单文件用 collaborate，记录 flow_id，用 workflow_status 和子任务实际证据汇报。超时不盲目重派。浏览器核验按实际页面提供 steps。只有产物与需求验收通过后才对最终单执行 task_review。现在只检查连接，不派单。
+> 刷新 MuseDispatch，先只查 health、catalog、recent、workflow_status，核对 4.1.1 和 23 个工具。普通派单先 route 再 submit。同项目接力先查 project_memory 和 project_history。用户指定双版本并允许两方共享素材时，单文件用 collaborate，记录 flow_id，用 workflow_status 和子任务实际证据汇报。超时不盲目重派。浏览器核验按实际页面提供 steps。只有产物与需求验收通过后才对最终单执行 task_review。现在只检查连接，不派单。
 
 
-## 桌面与插件 4.1
+## 桌面与插件 4.1.1
 
 先查 plugin_catalog。使用已结束、当前空闲的任务编号。仅在用户明确要求时调用以下工具。
 

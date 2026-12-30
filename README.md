@@ -1,8 +1,10 @@
-# MuseDispatch · 勺子总部
+# MuseDispatch
 
 **在 Windows 上，让 Codex 和 DeepSeek Harness 各做一版，交叉审查，再合成一份交付物。**
 
-MuseDispatch 是一个本地任务调度器。你可以直接在桌面控制台派单，也可以让 Muse 等支持 MCP 的客户端提交任务、查询进度、核对文件。想知道某个任务到底做到了哪一步，可以打开只读监控页查看记录。
+MuseDispatch 是一个运行在 Windows 上的本地任务调度器。**你可以在 Muse 里自己创建空间、取名并安排分工，再通过 MCP 连接这台电脑上的执行器。**
+
+你可以直接在桌面控制台派单，也可以让 Muse 等支持 MCP 的客户端提交任务、查询进度、核对文件。想知道某个任务到底做到了哪一步，可以打开只读监控页查看记录。
 
 **Windows x64 · 23 个 MCP 工具 · SQLite 任务记录 · 可选 Tailscale 私网接入**
 
@@ -14,7 +16,7 @@ MuseDispatch 是一个本地任务调度器。你可以直接在桌面控制台�
 
 ```mermaid
 flowchart TD
-    Start["桌面控制台或 Muse"] --> Queue["MuseDispatch"]
+    Start["桌面控制台或你创建的 Muse 空间"] --> Queue["MuseDispatch"]
     Queue --> A["Codex · A 版"]
     Queue --> B["DeepSeek Harness · B 版"]
     A --> Review["DeepSeek Harness 对比两份副本"]
@@ -58,7 +60,15 @@ flowchart TD
 
 DeepSeek Harness 是执行器，MCP 中的路由名为 `deepseek`。项目附带的 [harness.yml](harness.yml) 默认选择 `qwen3.8-flash`，推理强度为 `high`。实际模型可用性取决于你的供应商配置和账户权限。
 
-## 接入 Muse 或其他 MCP 客户端
+## 在自己创建的 Muse 空间里使用
+
+1. 在 Muse 中创建一个空间，名称由你决定，例如「读书计划」。已有空间也可以直接使用。
+2. 在能访问调度器的 Muse 客户端配置 MuseDispatch 连接器，让空间中的助手可以调用它。
+3. 在空间里发送下方的只读测试提示词。确认连接正常后，再分派实际任务。
+
+空间的名称、成员和工作流程由你在 Muse 中设置。MuseDispatch 负责在本机执行任务和记录结果。只用桌面控制台时，可以跳过空间配置。
+
+### 连接地址与鉴权
 
 本机 MCP 地址默认为 `http://127.0.0.1:18797/mcp`。在客户端的密钥字段配置 `token.txt` 中的 Bearer 令牌。远端客户端需要能访问这台电脑的私网地址，不能直接使用它自己的 `127.0.0.1`。详见[私网接入、备份与插件配置](GUIDE.md)。
 
@@ -82,7 +92,7 @@ DeepSeek Harness 是执行器，MCP 中的路由名为 `deepseek`。项目附带
 - `viewer.txt` 用于查看监控页，`token.txt` 可用于派单及读取结果。请分开保管。切勿上传运行目录、数据库、日志、备份或带令牌的截图。
 - 桌面操作与插件请求需要在本机逐次确认，10 分钟后失效。当前支持窗口管理和指定应用中的按钮操作。普通模型派单使用独立的授权机制。
 - 可选本地 MCP 插件由用户配置固定命令和参数。插件以本机用户权限运行，请先检查来源及其文件、网络访问行为。
-- 仓库不含模型账号、个人历史、第三方插件凭证或 Muse 中的总部空间。项目可独立使用桌面控制台。
+- 仓库不含模型账号、个人历史、第三方插件凭证或预设的 Muse 空间。项目可独立使用桌面控制台。
 
 ## 自检与反馈
 

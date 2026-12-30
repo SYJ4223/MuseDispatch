@@ -54,7 +54,7 @@ def choose():
         value.set(jid)
         root.clipboard_clear()
         root.clipboard_append(jid)
-        messagebox.showinfo('已复制编号','将编号发给勺子。原文件保持不变。\n'+jid)
+        messagebox.showinfo('已复制编号','将编号发给你在 Muse 空间中使用的助手。原文件保持不变。\n'+jid)
     except Exception as exc:messagebox.showerror('未导入',str(exc))
 
 def handle(allow):
@@ -157,7 +157,7 @@ def refresh():
 
 if __name__=='__main__':
     root=tk.Tk()
-    root.title('勺子总部 · 本机授权 4.1')
+    root.title('MuseDispatch · 本机授权 4.1.1')
     frame=ttk.Frame(root,padding=18)
     frame.pack(fill='both',expand=True)
     value=tk.StringVar()
