@@ -7,6 +7,7 @@
 | Python 包 | 测试版本 | 软件包元数据声明 |
 | --- | --- | --- |
 | mcp | 1.30.0 | MIT |
+| pywin32 | 312 | PSF | 
 | psutil | 7.2.2 | BSD-3-Clause |
 | uvicorn | 0.58.0 | BSD-3-Clause |
 | starlette | 1.11.2 | BSD-3-Clause |

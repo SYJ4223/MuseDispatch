@@ -25,7 +25,7 @@ def snapshot(job):
             return dict(row,flow=dict(flow) if flow else None,options=json.loads(row['options']),usage=json.loads(row['usage'] or 'null'),phase=engine.phase(row),logs=engine.events(db,job),artifacts=engine.files(db,job)) if row else None
         rows=db.execute("""select id,agent,status,result,verdict,created,finished,timeout_minutes,parent_id,substr(task,1,100) as title
             from jobs order by status='running' desc,status='queued' desc,rowid desc limit 100""")
-        return dict(now=int(time.time()),rows=[dict(id=r['id'],agent=r['agent'],title=r['title'],created=r['created'],finished=r['finished'],status=engine.phase(r),timeout_minutes=r['timeout_minutes'],parent_id=r['parent_id'],
+        return dict(now=int(time.time()),health=engine.health(),rows=[dict(id=r['id'],agent=r['agent'],title=r['title'],created=r['created'],finished=r['finished'],status=engine.phase(r),timeout_minutes=r['timeout_minutes'],parent_id=r['parent_id'],
             **(engine.timing(db,r) if r['status']=='running' else {})) for r in rows])
 
 async def monitor(scope,receive,send):

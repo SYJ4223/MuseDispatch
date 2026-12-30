@@ -10,7 +10,7 @@ MuseDispatch 是一个运行在 Windows 上的本地任务调度器。**你可�
 
 ## 三步部署
 
-**[下载 Windows 源码 ZIP](https://github.com/SYJ4223/MuseDispatch/archive/refs/tags/v4.2.0.zip) · [安装、登录和排错教程](GUIDE.md)**
+**[下载 Windows 源码 ZIP](https://github.com/SYJ4223/MuseDispatch/archive/refs/tags/v4.3.0.zip) · [安装、登录和排错教程](GUIDE.md)**
 
 | 步骤 | 你要做什么 | 程序会做什么 |
 | --- | --- | --- |
@@ -23,6 +23,12 @@ MuseDispatch 是一个运行在 Windows 上的本地任务调度器。**你可�
 首次安装需联网。Codex 和 DeepSeek Harness 需要另行安装、登录并具备模型权限。私网模式需要可用的 Tailscale 连接和 Muse 自定义连接器。服务自检不会派单，两个 worker 在线也不能证明模型可用。请在目标空间查回一条本机真实任务，确认连接生效。
 
 **已有版本请先备份并使用新目录。** 旧实例占用 /mcp 时向导会停止，不会接管现有路由。详见 [升级与迁移](GUIDE.md#升级与迁移)。
+
+## 可选 · 登录后无人值守
+
+首次自检成功后，双击 **Unattended.cmd**，也可在连接助手点「无人值守」。选择是否在登录 Windows 后静默启动、服务意外退出后自动重启。接电防自动休眠可以单独选择，默认全部关闭。
+
+电脑必须保持开机、登录和联网。可关闭 Codex、DeepSeek Harness 的界面和调度控制台，命令行与登录凭证仍需有效。通过手机的私网监控页查看在线和守护状态，或请 Muse 调用 health。[设置、验证和关闭](GUIDE.md#无人值守)
 
 ## 先看一个例子
 

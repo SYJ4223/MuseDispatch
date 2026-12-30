@@ -9,3 +9,5 @@ openpyxl
 python-pptx
 pypdf==7.3.1
 Pillow
+
+pywin32; sys_platform == "win32"

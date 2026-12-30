@@ -157,7 +157,7 @@ def refresh():
 
 if __name__=='__main__':
     root=tk.Tk()
-    root.title('MuseDispatch · 本机授权 4.2.0')
+    root.title('MuseDispatch · 本机授权 4.3.0')
     frame=ttk.Frame(root,padding=18)
     frame.pack(fill='both',expand=True)
     value=tk.StringVar()

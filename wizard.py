@@ -77,7 +77,7 @@ def probe(url):
     except urllib.error.HTTPError as err:
         if err.code!=401:raise
     else:raise Problem('未授权请求未被拒绝，请检查服务地址和鉴权。')
-    call('initialize',{'protocolVersion':'2025-06-18','capabilities':{},'clientInfo':{'name':'setup','version':'4.2'}},url)
+    call('initialize',{'protocolVersion':'2025-06-18','capabilities':{},'clientInfo':{'name':'setup','version':'4.3'}},url)
     tools={t['name'] for t in call('tools/list',{},url)['tools']}
     if len(tools)!=23 or not {'submit','health','recent','capabilities','collaborate'}<=tools:raise Problem('工具清单不匹配，请检查服务版本。')
     def invoke(name):
@@ -85,7 +85,7 @@ def probe(url):
         if r.get('isError'):raise Problem(name+' 调用失败。')
         return unpack(r)
     health=invoke('health')
-    if health['version']!='4.2.0' or not all(health['workers'].get(k) for k in ['codex','deepseek']):raise Problem('版本或工作线程异常，请检查 server.err。')
+    if health['version']!='4.3.0' or not all(health['workers'].get(k) for k in ['codex','deepseek']):raise Problem('版本或工作线程异常，请检查 server.err。')
     invoke('recent')
     return invoke('capabilities')
 
@@ -93,7 +93,7 @@ def prompt(host):
     return (f'请添加 MuseDispatch 自定义 MCP 连接器，使用 Streamable HTTP，地址 https://{host}/mcp ，'
             '鉴权选 HTTP Bearer，请提供安全密钥框，不要在聊天中索取令牌。'
             '先初始化并列出工具，再调用 health、capabilities 和 recent。报告实际版本、工具数、执行器命令是否可见和最近任务数。'
-            '预期为 4.2.0 和 23 个工具，不要模拟结果。失败时说明出错步骤并停止。'
+            '预期为 4.3.0 和 23 个工具，不要模拟结果。失败时说明出错步骤并停止。'
             '连接成功后，在我指定的 Muse 空间中添加任务页；没有空间时先问我名称。'
             '列出真实任务编号、执行器和状态，支持手动刷新。若空间无法调用连接器，请明确说明。'
             '不要保存密钥到页面，未经我明确要求不要派单。')
@@ -138,13 +138,13 @@ def executors(caps=None):
 def main(test=False):
     root=tk.Tk()
     if test:root.withdraw()
-    root.title('MuseDispatch 4.2 · 连接助手')
+    root.title('MuseDispatch 4.3 · 连接助手')
     root.configure(bg='#f2f6f9')
     root.option_add('*Font',('Microsoft YaHei UI',10))
     top=tk.Frame(root,bg='#163447',padx=24,pady=18)
     top.pack(fill='x')
     tk.Label(top,text='MuseDispatch   /   连接助手',font=('Microsoft YaHei UI',16,'bold'),bg='#163447',fg='white').pack(side='left')
-    tk.Label(top,text='4.2.0',bg='#163447',fg='#8cdecd').pack(side='right')
+    tk.Label(top,text='4.3.0',bg='#163447',fg='#8cdecd').pack(side='right')
     frame=tk.Frame(root,bg='#f2f6f9',padx=24,pady=15)
     frame.pack(fill='both',expand=True)
     def label(text,bold=False):
@@ -228,6 +228,7 @@ def main(test=False):
         root.after(130,poll)
     local=button(actions,'启动本机模式',lambda:start(False))
     private=button(actions,'一键连接 Tailscale 私网',lambda:start(True))
+    button(actions,'无人值守',lambda:subprocess.Popen([str(Path(sys.executable).with_name('pythonw.exe')),'-B',str(BASE/'unattended.py')],cwd=BASE))
     button(actions,'查看教程',lambda:os.startfile(str(BASE/'GUIDE.md')))
     copybtn=button(buttons,'复制 Muse 提示词',copy)
     key=button(buttons,'定位密钥文件',lambda:subprocess.Popen(['explorer.exe','/select,',str(BASE/'token.txt')]))

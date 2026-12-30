@@ -10,9 +10,9 @@ nav{gap:5px;flex-wrap:wrap;margin-bottom:14px}nav button{border-color:transparen
 @media(max-width:650px){.agent svg,.arrow{display:none}.agent b{font-size:14px}.item{gap:7px;padding:12px}.elapsed{width:auto;font-size:12px}.meta{gap:6px}.tag{padding:3px 6px}nav button{padding:5px 6px;font-size:13px}header{gap:6px;margin-bottom:14px}h1{font-size:16px}header button{padding:6px}#sync{font-size:11px}header svg{width:30px}.agent p{font-size:11px}#agents{padding:12px 0}#gate{margin:12px auto;padding:16px}}
 @media(max-width:430px){.elapsed{display:none}header svg{display:none}nav select{margin-left:0!important}#sync{max-width:100px}.agent{padding:0 9px}}
 </style>
-<main><header><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#4643b8"/><path d="M11 28V12l9 10 9-10v16" fill="none" stroke="white" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><h1>MuseDispatch · 任务 4.2.0</h1><span id="sync" role="status">未连接</span><button hidden id="refresh">刷新</button></header>
+<main><header><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#4643b8"/><path d="M11 28V12l9 10 9-10v16" fill="none" stroke="white" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><h1>MuseDispatch · 任务 4.3.0</h1><span id="sync" role="status">未连接</span><button hidden id="refresh">刷新</button></header>
 <div id="gate"><h2>查看任务进度</h2><p>请输入项目目录下 viewer.txt 中的只读查看码。请勿使用派单令牌。</p><div class="line"><input type="password" required maxlength="64" id="key" aria-label="只读查看码" placeholder="只读查看码" autocomplete="off"><button id="enter" type="button">查看</button></div><div id="error" role="alert"></div></div>
-<div id="live" hidden><div id="agents"></div>
+<div id="live" hidden><div id="connection" role="status" style="background:white;border-radius:12px;padding:10px 14px;margin-bottom:12px;color:#186651;overflow-wrap:anywhere"></div><div id="agents"></div>
 <nav aria-label="按状态筛选"><select id="filter" class="push" aria-label="执行者"><option value="">全部执行者</option><option value="local">本机副本</option><option value="codex">Codex</option><option value="deepseek">DeepSeek Harness</option></select></nav>
 <input id="lookup" type="search" aria-label="筛选任务" placeholder="搜索任务编号或摘要" style="margin-bottom:12px"><section id="list"></section><footer><span>最多显示 100 条 · 每 3 秒同步 · 待验收表示已回复，尚未核验</span><button id="lock">锁定</button></footer></div>
 <dialog id="detail"><div class="line"><h2>任务详情</h2><button class="push" id="close">关闭</button></div><article><p id="info"></p><h3>执行记录</h3><pre id="events"></pre><h3>工作区文件（含接力）</h3><pre id="files"></pre><h3>任务内容</h3><pre id="task"></pre><h3>执行反馈</h3><pre id="result"></pre></article></dialog></main>
@@ -71,11 +71,17 @@ async function refresh(){
  try{let d=await get();
  rows=d.rows;now=d.now;stamp=time(now).slice(-8)
  $('gate').hidden=true;$('live').hidden=$('refresh').hidden=false;$('key').value=''
+ const u=d.health.unattended, running=Object.values(d.health.workers).every(Boolean)
+ const watch=!u.enabled?'守护关闭':!u.watching?'守护未响应':u.keep_awake?'守护中 · 防自动休眠':'守护中 · 系统休眠策略'
+ $('connection').textContent='调度服务在线 · '+(running?'双工作线程运行中':'工作线程异常')+' · '+watch
+ $('connection').style.color=running&&(!u.enabled||u.watching)?'#186651':'#a15414'
  $('sync').textContent='已同步 '+stamp;$('sync').className='ok'
  let sig=JSON.stringify(rows)
  if(sig!==last||rows.some(tabs['进行中']))render()
  last=sig;let job=rows.find(r=>r.id===opened);if(job&&(job.status!==loaded||job.status==='running'||job.id.startsWith('team-')))openJob(job)
  }catch(e){
+ $('connection').textContent='暂时无法连接 · 电脑或网络状态未知，以下为上次同步内容'
+ $('connection').style.color='#b03538'
  $('sync').className='bad';$('sync').textContent=stamp?'同步失败 · '+stamp:'未连接'
  if(!$('gate').hidden){$('error').textContent=e.message==='查看码无效'?e.message:'未能连接，请检查私网后重试';secret=''}}
  finally{busy=false}}

@@ -2,7 +2,7 @@ from pathlib import Path
 from typing import Literal
 from contextlib import closing
 import json, os, shutil, sqlite3, subprocess, threading, uuid, time, re, sys
-import psutil, v3, team
+import psutil, v3, team, unattended
 
 BASE = Path(__file__).resolve().parent
 from settings import ROOT
@@ -141,7 +141,7 @@ def health()->dict:
     """Check queue and worker threads. Idle does not mean a model account is authenticated."""
     with closing(db()) as c:
         counts=dict(c.execute("select status,count(*) from jobs where status in ('queued','running') group by status"))
-    return {'version':'4.2.0','database':'ok','workers':{n:t.is_alive() for n,t in WORKERS.items()},
+    return {'version':'4.3.0','database':'ok','unattended':unattended.info(),'workers':{n:t.is_alive() for n,t in WORKERS.items()},
             'queued':counts.get('queued',0),'running':counts.get('running',0)}
 
 def capabilities()->dict:

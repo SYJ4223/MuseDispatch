@@ -20,3 +20,8 @@ local-plugins.json
 enabled-skills.txt
 upgrade*/
 backups/
+
+unattended.mode
+unattended.state
+unattended.new
+unattended.tmp
