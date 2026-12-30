@@ -1,2 +1,2 @@
-0a23eceacea035bc27603f19f920beae1794549a71a279559659425c10a0a36d  muse-dispatch-skill-4.2.0.zip
-9aa37ab2a3fddba8fd7275082fb0be1a04d18359ecffe5075f28cf4967c50bd7  MuseDispatch-4.2.0-source.zip
+e5ef00e0a704d5399ca921041c484a838c634e1775cf2aa5f795ccb315ae5c95  muse-dispatch-skill-4.3.0.zip
+1e0a909ae02b1914141257022e881da3dc5b1b6274685e5274b946eeace9926a  MuseDispatch-4.3.0-source.zip
