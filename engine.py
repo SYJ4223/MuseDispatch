@@ -140,7 +140,7 @@ def health()->dict:
     """Check queue and worker threads. Idle does not mean a model account is authenticated."""
     with closing(db()) as c:
         counts=dict(c.execute("select status,count(*) from jobs where status in ('queued','running') group by status"))
-    return {'version':'6.2.0','database':'ok','enabled':prefs.load()['agents'],'unattended':unattended.info(),'workers':{n:t.is_alive() for n,t in WORKERS.items()},
+    return {'version':'6.3.0','database':'ok','enabled':prefs.load()['agents'],'unattended':unattended.info(),'workers':{n:t.is_alive() for n,t in WORKERS.items()},
             'queued':counts.get('queued',0),'running':counts.get('running',0)}
 
 def capabilities()->dict:
@@ -183,8 +183,9 @@ def files(c,jid):
     return {'files':output,'truncated':False}
 
 def artifacts(job_id:str)->dict:
-    """List up to 100 current workspace files (including shared follow-ups), metadata only."""
-    with closing(db()) as c:return files(c,job_id)
+    """List up to 100 current workspace files (including shared follow-ups), metadata only. For local grants use delivery_url with the monitor viewer code entered privately. Never put keys in URLs."""
+    import remote_artifacts
+    with closing(db()) as c:return remote_artifacts.describe(job_id,files(c,job_id))
 
 def task_review(job_id:str,verdict:Literal['completed','blocked','failed'])->dict:
     """Record explicit review after checking evidence. Never infer success from done. Does not change original CLI status."""

@@ -8,15 +8,15 @@ MuseDispatch 是一个运行在 Windows 上的本地任务调度器。**你可�
 
 **Windows x64 · 27 个 MCP 工具 · SQLite 任务记录 · 可选 Tailscale 私网接入**
 
-## 6.2 桌面控制台
+## 6.3 桌面控制台
 
 运行 Start.cmd，或双击系统托盘图标。总览显示队列和执行器检测结果，任务页支持按编号或内容搜索、查看同项目任务及派发接力。成果页读取选中任务的文件清单、进度和日志。连接与设置页集中提供连接助手、首次配置、无人值守和本机授权入口。
 
-6.2 内置适配 Codex 和 DeepSeek Harness，保留现有 MCP 接口与 5.1 的首次配置流程。
+6.3 内置适配 Codex 和 DeepSeek Harness，保留现有 MCP 接口与 5.1 的首次配置流程。
 
 ## 从下载到打开自己的 Muse 空间
 
-**[下载 Windows x64 安装程序](https://github.com/SYJ4223/MuseDispatch/releases/tag/v6.2.0)** ｜ [安装教程](GUIDE.md)
+**[下载 Windows x64 安装程序](https://github.com/SYJ4223/MuseDispatch/releases/tag/v6.3.0)** ｜ [安装教程](GUIDE.md)
 
 运行 EXE 后，首次配置向导按画面引导你选择执行器、接入 Tailscale、确认路由及复制 Muse 提示词。安装器未签名，先核对发布页的 SHA-256。缺少 Python 时，安装器会尝试通过 winget 安装。已有安装请选择新目录，保留原有任务。
 
@@ -64,7 +64,7 @@ MCP 地址：{mcp}
 
 ## 源码包三步部署
 
-**[下载 Windows 源码 ZIP](https://github.com/SYJ4223/MuseDispatch/archive/refs/tags/v6.2.0.zip) · [安装、登录和排错教程](GUIDE.md)**
+**[下载 Windows 源码 ZIP](https://github.com/SYJ4223/MuseDispatch/archive/refs/tags/v6.3.0.zip) · [安装、登录和排错教程](GUIDE.md)**
 
 | 步骤 | 你要做什么 | 程序会做什么 |
 | --- | --- | --- |
@@ -185,10 +185,17 @@ DeepSeek Harness 是执行器，MCP 中的路由名为 `deepseek`。项目附带
 项目原创代码与配套 Skill 采用 [MIT 许可](LICENSE)。允许修改、分发和商用，分发副本或实质性部分时须保留版权和许可声明。第三方组件按各自许可提供，详见[依赖说明](THIRD_PARTY.md)。
 
 
-## 6.2 计划接力
+## 6.3 计划接力
 
 新任务选「自动拆解」。从零开始时写清要生成的内容。修改现有项目时可选文件，或先在任务列表选一条已结束的任务，再使用该项目的副本。仅复制允许的格式，最多 100 个文件、64 MiB。每个计划的执行和汇总步骤共用工作区。
 
 含糊的网页打开请求会提示补充。进入「拆解计划 → 补充并续做」，写明完整目标并按需补文件。续做使用新预算、跳过已完成步骤，原计划保留。改变目标请另建计划。汇总结束后点「打开成果目录」，核实内容后再验收。
 
 MCP 使用 plan_submit 的 sources 指定已结束任务编号和相对文件名列表。用 plan_status 查看 reason、continued_by 和汇总后的 artifacts。仅经用户同意后用新 request_id、完整 task 和 resume_from（受阻计划编号）续做。若没有新输入文件，沿用已有工作副本；补文件时将现有成果及新文件复制到新目录的 inputs 下。不要重复提交。
+
+
+## 6.3 私网文件交付
+
+在「任务与项目」选择已结束的任务，进入「成果与日志」选文件，点「授权 30 分钟」并确认，再复制私网链接。保留全局分享关闭。同一任务只允许一份现行授权，换文件会替换原授权。到期、撤销或文件内容不符时拒绝下载。每个文件最多 16 MiB。已下载的数据无法收回。
+
+Muse 查询 artifacts(job_id)，直接展示指定文件的 delivery_url，缺失时提示在电脑授权。不要走 MuseLink，不要拼接本机路径。私网浏览器打开链接，用户自行输入监控查看码。链接不含密钥。查看码仍能访问监控记录，只供自己和可信人员使用。只打开可信的单文件 HTML，隔离预览不支持依赖其他文件的站点。

@@ -78,7 +78,7 @@ def probe(url):
     except urllib.error.HTTPError as err:
         if err.code!=401:raise
     else:raise Problem('未授权请求未被拒绝，请检查服务地址和鉴权。')
-    call('initialize',{'protocolVersion':'2025-06-18','capabilities':{},'clientInfo':{'name':'setup','version':'6.2'}},url)
+    call('initialize',{'protocolVersion':'2025-06-18','capabilities':{},'clientInfo':{'name':'setup','version':'6.3'}},url)
     tools={t['name'] for t in call('tools/list',{},url)['tools']}
     if len(tools)!=27 or not {'submit','health','recent','capabilities','collaborate'}<=tools:raise Problem('工具清单不匹配，请检查服务版本。')
     def invoke(name):
@@ -86,7 +86,7 @@ def probe(url):
         if r.get('isError'):raise Problem(name+' 调用失败。')
         return unpack(r)
     health=invoke('health')
-    if health['version']!='6.2.0' or not all(health['workers'].get(k) for k in ['codex','deepseek']):raise Problem('版本或工作线程异常，请检查 server.err。')
+    if health['version']!='6.3.0' or not all(health['workers'].get(k) for k in ['codex','deepseek']):raise Problem('版本或工作线程异常，请检查 server.err。')
     invoke('recent')
     return invoke('capabilities')
 
@@ -167,13 +167,13 @@ def start_tray():
 def main(test=False):
     root=tk.Tk()
     if test:root.withdraw()
-    root.title('MuseDispatch 6.2 · 连接助手')
+    root.title('MuseDispatch 6.3 · 连接助手')
     root.configure(bg='#f2f6f9')
     root.option_add('*Font',('Microsoft YaHei UI',10))
     top=tk.Frame(root,bg='#163447',padx=24,pady=18)
     top.pack(fill='x')
     tk.Label(top,text='MuseDispatch   /   连接助手',font=('Microsoft YaHei UI',16,'bold'),bg='#163447',fg='white').pack(side='left')
-    tk.Label(top,text='6.2.0',bg='#163447',fg='#8cdecd').pack(side='right')
+    tk.Label(top,text='6.3.0',bg='#163447',fg='#8cdecd').pack(side='right')
     frame=tk.Frame(root,bg='#f2f6f9',padx=24,pady=15)
     frame.pack(fill='both',expand=True)
     def label(text,bold=False):

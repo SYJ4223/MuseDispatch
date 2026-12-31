@@ -2,7 +2,8 @@
 from contextlib import closing
 from pathlib import Path
 from urllib.parse import quote
-import os
+import os, hashlib, time, sqlite3
+from urllib.parse import urlencode
 import subprocess
 import sys
 
@@ -18,9 +19,39 @@ TEXT = {'.txt','.md','.csv','.json','.html','.htm','.css','.js','.py'}
 FLAG = engine.BASE / 'artifact-sharing.enabled'
 
 
-def read(job, name, preview):
-    if not FLAG.is_file():
-        raise PermissionError('file sharing disabled')
+# Local approval database is deliberately excluded from workspace migration.
+GRANTS = engine.BASE/'delivery.sqlite'
+
+def grants():
+    db=sqlite3.connect(GRANTS,timeout=3,isolation_level=None)
+    db.execute("create table if not exists delivery(job text primary key,name text,digest text,expires integer)")
+    return db
+
+def grant(job,name):
+    _,data=load(job,name)
+    until=int(time.time())+1800
+    with closing(grants()) as db:
+        db.execute("insert or replace into delivery values(?,?,?,?)",(job,name,hashlib.sha256(data).hexdigest(),until))
+    return until
+
+def revoke(job):
+    with closing(grants()) as db:
+        db.execute("delete from delivery where job=?",(job,))
+
+def current(job):
+    if GRANTS.is_file():
+        with closing(grants()) as db:
+            return db.execute("select name,digest,expires from delivery where job=? and expires>?",(job,int(time.time()))).fetchone()
+
+def describe(job,items):
+    from settings import REMOTE, LOCAL
+    row=current(job)
+    for item in items['files']:
+        if row and row[0]==item['name']:
+            item.update(shared_until=row[2],delivery_url=(REMOTE or LOCAL)[:-3]+'monitor?'+urlencode(dict(delivery=job,name=row[0])))
+    return items
+
+def load(job,name):
     with closing(engine.db()) as db:
         root = v3.workspace(db, job)
     path = v3.checked(root, name)
@@ -39,6 +70,16 @@ def read(job, name, preview):
         data = win32file.ReadFile(handle, size)[1] if size else b''
     finally:
         handle.Close()
+    return path,data
+
+def read(job,name,preview):
+    scoped=not FLAG.is_file()
+    if scoped:
+        row=current(job)
+        if not row or name!=row[0]:raise PermissionError('not shared')
+    path,data=load(job,name)
+    if scoped and (current(job)!=row or hashlib.sha256(data).hexdigest()!=row[1]):
+        raise PermissionError('expired, revoked or changed')
     if not preview:
         return data, 'application/octet-stream', "attachment; filename*=UTF-8''"+quote(path.name, safe='')
     ext = path.suffix.lower()

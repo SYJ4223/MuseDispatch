@@ -61,6 +61,18 @@ with tempfile.TemporaryDirectory(dir=e.BASE) as d:
         (root/'token.txt').write_text('fake key')
         with patch.object(f,'FLAG',base/'share'):
             rejected(lambda:f.read(parent,'report.txt',False),PermissionError)
+            with patch.object(f,'GRANTS',base/'delivery.sqlite'):
+                f.grant(parent,'report.txt')
+                assert f.read(parent,'report.txt',False)[0]==b'artifact test'
+                rejected(lambda:f.read(parent,'token.txt',False),PermissionError)
+                rejected(lambda:f.read(key+'-step1-retry','report.txt',False),PermissionError)
+                (root/'report.txt').write_text('changed')
+                rejected(lambda:f.read(parent,'report.txt',False),PermissionError)
+                (root/'report.txt').write_text('artifact test')
+                with patch.object(f.time,'time',return_value=9999999999):
+                    rejected(lambda:f.read(parent,'report.txt',False),PermissionError)
+                f.revoke(parent)
+                rejected(lambda:f.read(parent,'report.txt',False),PermissionError)
             f.FLAG.touch()
             assert f.read(parent,'report.txt',True)[:2]==(b'artifact test','text/plain')
             assert f.read(parent,'report.txt',False)[2].startswith('attachment;')

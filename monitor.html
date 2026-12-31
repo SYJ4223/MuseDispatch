@@ -9,10 +9,17 @@ nav{gap:5px;flex-wrap:wrap;margin-bottom:14px}nav button{border-color:transparen
 [hidden]{display:none!important}
 @media(max-width:650px){.agent svg,.arrow{display:none}.agent b{font-size:14px}.item{gap:7px;padding:12px}.elapsed{width:auto;font-size:12px}.meta{gap:6px}.tag{padding:3px 6px}nav button{padding:5px 6px;font-size:13px}header{gap:6px;margin-bottom:14px}h1{font-size:16px}header button{padding:6px}#sync{font-size:11px}header svg{width:30px}.agent p{font-size:11px}#agents{padding:12px 0}#gate{margin:12px auto;padding:16px}}
 @media(max-width:430px){.elapsed{display:none}header svg{display:none}nav select{margin-left:0!important}#sync{max-width:100px}.agent{padding:0 9px}}
+
+#files .line{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+#files .line span{flex:1 1 120px;min-width:0;overflow-wrap:anywhere}
+#files button{min-height:44px;white-space:nowrap}
+#preview iframe{width:100%;height:62vh;border:0;background:white}
+#delivery{background:white;border-radius:16px;padding:16px;overflow-wrap:anywhere}
 </style>
-<main><header><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#4643b8"/><path d="M11 28V12l9 10 9-10v16" fill="none" stroke="white" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><h1>MuseDispatch · 任务 6.2.0</h1><span id="sync" role="status">未连接</span><button hidden id="refresh">刷新</button></header>
+<main><header><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#4643b8"/><path d="M11 28V12l9 10 9-10v16" fill="none" stroke="white" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg><h1>MuseDispatch · 任务 6.3.0</h1><span id="sync" role="status">未连接</span><button hidden id="refresh">刷新</button></header>
 <div id="gate"><h2>查看任务进度</h2><p>请输入项目目录下 viewer.txt 中的只读查看码。请勿使用派单令牌。</p><div class="line"><input type="password" required maxlength="64" id="key" aria-label="只读查看码" placeholder="只读查看码" autocomplete="off"><button id="enter" type="button">查看</button></div><div id="error" role="alert"></div></div>
-<div id="live" hidden><div id="connection" role="status" style="background:white;border-radius:12px;padding:10px 14px;margin-bottom:12px;color:#186651;overflow-wrap:anywhere"></div><div id="agents"></div><button id="notifications">允许完成提醒</button><p id="notice" role="status"></p>
+<section hidden id="delivery"><h2>文件交付</h2><p id="state" role="status"></p><button id="recheck">重新检查</button> <button id="exit">锁定</button></section>
+<div id="live"  hidden><div id="connection" role="status" style="background:white;border-radius:12px;padding:10px 14px;margin-bottom:12px;color:#186651;overflow-wrap:anywhere"></div><div id="agents"></div><button id="notifications">允许完成提醒</button><p id="notice" role="status"></p>
 <nav aria-label="按状态筛选"><select id="filter" class="push" aria-label="执行者"><option value="">全部执行者</option><option value="local">本机副本</option><option value="codex">Codex</option><option value="deepseek">DeepSeek Harness</option></select></nav>
 <input id="lookup" type="search" aria-label="筛选任务" placeholder="搜索任务编号或摘要" style="margin-bottom:12px"><section id="list"></section><footer><span>最多显示 100 条 · 每 3 秒同步 · 待验收表示已回复，尚未核验</span><button id="lock">锁定</button></footer></div>
 <dialog id="detail"><div class="line"><h2>任务详情</h2><button class="push" id="close">关闭</button></div><article><p id="info"></p><h3>执行记录</h3><pre id="events"></pre><h3>工作区文件（含接力）</h3><div id="files"></div><pre id="preview"></pre><h3>任务内容</h3><pre id="task"></pre><h3>执行反馈</h3><pre id="result"></pre></article></dialog></main>
@@ -47,23 +54,43 @@ function render(){
  b.querySelector('.elapsed').textContent=duration(r);b.onclick=()=>openJob(r)
  list.append(b);if(focus===r.id)b.focus({preventScroll:true})
  }}
+const params=new URLSearchParams(location.search),delivery=params.get('delivery'),target=params.get('name')
+if(delivery){
+ $('gate').querySelector('h2').textContent='查看交付文件'
+ $('delivery').append($('files'),$('preview'))
+ $('exit').onclick=()=>location.reload()
+ $('recheck').onclick=()=>refresh()
+}
 function fileButtons(job, items, sharing){
  const box=$('files')
  box.replaceChildren()
  if(!items.files.length){box.textContent='暂无文件';return}
- if(!sharing){box.textContent=items.files.map(f=>f.name+' · '+f.size+' B').join('\n');return}
+
  for(const file of items.files){
    const row=document.createElement('div');row.className='line'
    const name=document.createElement('span');name.textContent=file.name
    row.append(name)
-   for(const mode of ['预览','下载']){
+   if(!sharing&&!file.shared_until){name.textContent+=' · 未授权或已过期';box.append(row);continue}
+   const html=/\.html?$/i.test(file.name)
+   for(const mode of (html?['打开网页','下载']:['预览','下载'])){
      const button=document.createElement('button');button.textContent=mode
      button.onclick=async()=>{
        button.disabled=true
        try{
          const query=new URLSearchParams({job,file:file.name,preview:mode==='预览'?'1':'0'})
          const response=await fetch(location.pathname+'?'+query,{headers:{'X-View-Key':secret},cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(15000)})
+         if(response.status===403){$('preview').textContent='文件未授权、已过期或内容有变，请在电脑重新授权。';return}
          if(!response.ok)throw Error()
+         if(mode==='打开网页'){
+           if(!confirm('仅打开可信网页。将在隔离框架内运行此文件的脚本。'))return
+           const frame=document.createElement('iframe')
+           frame.setAttribute('sandbox','allow-scripts')
+           frame.title='单文件网页预览'
+           frame.referrerPolicy='no-referrer'
+           frame.srcdoc='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data: blob:; connect-src \'none\'; frame-src \'none\'; form-action \'none\'; base-uri \'none\'">'+await response.text()
+           $('preview').replaceChildren(frame)
+           return
+         }
          if(mode==='预览'&&(response.headers.get('Content-Type')||'').startsWith('text/plain')){
            $('preview').textContent=await response.text()
          }else if(mode==='预览'){
@@ -128,7 +155,18 @@ async function openJob(r){
 async function refresh(){
  if(busy||!secret)return
  busy=true
- try{let d=await get();
+ try{
+ if(delivery){
+   const d=await get(delivery)
+   const files=d.artifacts.files.filter(f=>f.name===target)
+   $('gate').hidden=true;$('delivery').hidden=false;$('key').value=''
+   $('sync').textContent='已连接'
+   $('state').textContent=files[0]?.shared_until?'授权至 '+time(files[0].shared_until):'请确认电脑端文件授权'
+   $('preview').replaceChildren()
+   fileButtons(delivery,{files},d.sharing)
+   return
+ }
+ let d=await get();
  rows=d.rows;updateNotifications(rows);now=d.now;stamp=time(now).slice(-8)
  $('gate').hidden=true;$('live').hidden=$('refresh').hidden=false;$('key').value=''
  const u=d.health.unattended, running=Object.values(d.health.workers).every(Boolean)
@@ -150,7 +188,7 @@ $('enter').onclick=()=>{if(!$('key').reportValidity())return;secret=$('key').val
 $('lookup').oninput=render;$('filter').onchange=render;$('refresh').onclick=refresh
 $('close').onclick=()=>$('detail').close();$('detail').onclose=()=>{opened=''}
 $('lock').onclick=()=>location.reload()
-document.addEventListener('visibilitychange',refresh);setInterval(refresh,3000)
+if(!delivery){document.addEventListener('visibilitychange',refresh);setInterval(refresh,3000)}
 async function unlockOnce(){
  if(!/^#once=[\w-]{32}$/.test(location.hash))return
  const ticket=location.hash.slice(6)

@@ -45,6 +45,13 @@ class Pages:
         self.details.pack(expand=True, fill='both', pady=(10, 0))
         self.load_button = ttk.Button(self.artifacts, text='刷新选中任务', command=self.load_artifacts)
         self.load_button.pack(anchor='w', pady=8)
+        actions=ttk.Frame(self.artifacts)
+        actions.pack(fill='x')
+        self.choice=ttk.Combobox(actions,state='readonly',width=28)
+        self.choice.pack(side='left')
+        self.shown=None
+        for label,op in [('授权 30 分钟','grant'),('复制私网链接','copy'),('撤销本单','revoke')]:
+            ttk.Button(actions,text=label,command=lambda op=op:self.delivery(op)).pack(side='left',padx=3)
 
         for title, description, action in [
             ('连接助手', '配置执行器、模型、私网连接和 Muse 提示词。', lambda: open_script('wizard.py')),
@@ -71,7 +78,7 @@ class Pages:
                 flag.touch()
             else:
                 flag.unlink(missing_ok=True)
-        ttk.Checkbutton(self.settings,text='允许只读监控预览及下载成果',variable=self.sharing,command=share).pack(anchor='w',pady=5)
+        ttk.Checkbutton(self.settings,text='全局分享所有任务的允许文件（单文件授权请到成果与日志）',variable=self.sharing,command=share).pack(anchor='w',pady=5)
         notebook.bind('<<NotebookTabChanged>>', self.changed)
 
     def changed(self, event):
@@ -119,7 +126,40 @@ class Pages:
 
         self.run(self.check, lambda: (tool('health'), tool('capabilities')), show)
 
+    def delivery(self,op):
+        from tkinter import messagebox
+        import remote_artifacts as files
+        from settings import REMOTE
+        job=self.selected()
+        if not job or job!=self.shown:
+            messagebox.showinfo('文件授权','请先刷新选中任务',parent=self.notebook)
+            return
+        name=self.choice.get()
+        try:
+            if op=='revoke':
+                files.revoke(job)
+                if files.FLAG.is_file():messagebox.showwarning('全局分享仍开启','请在连接与设置关闭全局分享。',parent=self.notebook)
+            elif op=='grant':
+                if files.FLAG.is_file():raise ValueError('请先在连接与设置关闭全局分享')
+                if not name:raise ValueError('请先选择文件')
+                if not messagebox.askyesno('单文件授权',f'{job} / {name}\n允许持有监控查看码的人读取此文件 30 分钟？将替换本任务原有授权。',parent=self.notebook):return
+                files.grant(job,name)
+            else:
+                if not REMOTE:raise ValueError('尚未配置私网')
+                item=next((f for f in tool('artifacts',job_id=job)['files'] if f['name']==name and f.get('delivery_url')),None)
+                if not item:raise ValueError('请先授权此文件')
+                self.notebook.clipboard_clear()
+                self.notebook.clipboard_append(item['delivery_url'])
+                messagebox.showinfo('已复制','链接不含查看码，仅在私网使用。',parent=self.notebook)
+                return
+            self.load_artifacts()
+        except Exception as exc:
+            messagebox.showerror('文件授权未完成',str(exc),parent=self.notebook)
+
     def load_artifacts(self):
+        self.shown=None
+        self.choice.set('')
+        self.choice.configure(values=())
         job = self.selected()
         if not job:
             self.details_title.set('在任务页选中一条任务，再查看成果与日志。')
@@ -139,6 +179,13 @@ class Pages:
             progress = value['进度']
             files = value['文件']
             lines = [f"状态  {progress['phase']}", '']
+            self.shown=job
+            self.choice.configure(values=[f['name'] for f in files['files']])
+            if files['files']:self.choice.current(0)
+            for item in files['files']:
+                if item.get('shared_until'):
+                    self.choice.set(item['name'])
+                    lines.append('授权至 '+time.strftime('%m-%d %H:%M:%S',time.localtime(item['shared_until']))+' · '+item['name'])
             lines.append('交付文件')
             lines.extend(f"{item['name']}  ·  {item['size']:,} 字节" for item in files['files'])
             if not files['files']:
